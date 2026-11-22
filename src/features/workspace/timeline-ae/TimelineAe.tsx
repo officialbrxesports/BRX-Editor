@@ -211,6 +211,7 @@ export default function TimelineAe({
 }: TimelineAeProps) {
   const [scrollLeft, setScrollLeft] = useState(0);
   const [hideShy, setHideShy] = useState(false);
+  const [graphMode, setGraphMode] = useState(false);
   const [sourceNameMode, setSourceNameMode] = useState<'source' | 'layer'>('source');
   const [showModes, setShowModes] = useState(true);
   const [visibleExtraColumns, setVisibleExtraColumns] = useState<string[]>(() => {
@@ -426,7 +427,14 @@ export default function TimelineAe({
           <button type="button" title="Hide Shy Layers" aria-pressed={hideShy} onClick={() => setHideShy((value) => !value)}>◉</button>
           <button type="button" title="Frame Blending master" aria-pressed={frameBlendingEnabled} onClick={onToggleFrameBlending}>▧</button>
           <button type="button" title="Motion Blur master" aria-pressed={motionBlurEnabled} onClick={onToggleMotionBlur}>◌</button>
-          <button type="button" title="Graph Editor">⌁</button>
+          <button
+            type="button"
+            title="Graph Editor: the curves of the selected layer"
+            aria-pressed={graphMode}
+            onClick={() => setGraphMode((value) => !value)}
+          >
+            ⌁
+          </button>
         </div>
       </div>
 
@@ -524,6 +532,7 @@ export default function TimelineAe({
         onSelectLayer={onSelectLayer}
         onOpenContextMenu={onOpenContextMenu}
         workArea={workArea}
+        graphMode={graphMode}
         onScrollLeft={setScrollLeft}
         onCreateLayer={onCreateLayer}
         visibleExtraColumns={visibleExtraColumns}

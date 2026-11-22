@@ -23,6 +23,7 @@ import LinkToPicker from './LinkToPicker';
 import './TimelineGroups.css';
 import type { MenuRequest } from '../WorkspaceMenus';
 import ContextMenu, { type ContextMenuItem } from '../../../components/common/ContextMenu';
+import GraphEditor from './GraphEditor';
 
 type TimelineRowsProps = {
   layers: EditorLayerProperties[];
@@ -35,6 +36,7 @@ type TimelineRowsProps = {
   zoom?: number;
   onZoomChange?: (zoom: number) => void;
   workArea?: { start: number; end: number } | null;
+  graphMode?: boolean;
   fps: number;
   snapping: boolean;
   onSelectLayer: (layerId: string | null) => void;
@@ -221,6 +223,7 @@ export default function TimelineRows({
   zoom = 100,
   onZoomChange,
   workArea = null,
+  graphMode = false,
   fps,
   snapping,
   onSelectLayer,
@@ -1043,6 +1046,28 @@ export default function TimelineRows({
 
     return () => window.removeEventListener('brx-timeline-zoom-fit', onFit);
   }, [duration, onZoomChange]);
+
+  // The size of the lanes area, for the Graph Editor that covers it.
+  const [graphViewport, setGraphViewport] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const element = timeRef.current;
+
+    if (!graphMode || !element || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+
+    const observer = new ResizeObserver(() => {
+      setGraphViewport({
+        width: element.clientWidth,
+        height: element.clientHeight,
+      });
+    });
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [graphMode]);
 
   // The right-click menu asks for these two through events.
   useEffect(() => {
@@ -2042,6 +2067,27 @@ export default function TimelineRows({
             onOpenContextMenu?.({ kind: 'timeline', x: event.clientX, y: event.clientY });
           }}
         >
+          {graphMode && graphViewport.height > 0 && (
+            <GraphEditor
+              layer={layers.find((item) => item.id === selectedLayerId) ?? null}
+              animation={selectedLayerId ? animationMap.get(selectedLayerId) : undefined}
+              pixelsPerSecond={pixelsPerSecond}
+              duration={duration}
+              fps={fps}
+              currentTime={currentTime}
+              viewportWidth={graphViewport.width}
+              height={graphViewport.height}
+              selected={selectedKeyframes}
+              onSelect={(targets) => {
+                selectedKeyframesRef.current = targets;
+                setSelectedKeyframes(targets);
+              }}
+              onBeginEdit={() => {
+                onBeginLayerEdit();
+              }}
+              onUpdateKeyframe={onUpdateKeyframe}
+            />
+          )}
           {displayLayers.map((layer) => {
             const selected = layer.id === selectedLayerId || selectedIdsRef.current.includes(layer.id);
             const expanded = selected;

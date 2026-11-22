@@ -1,0 +1,129 @@
+/* Graph Editor (Part 10A). Sits over the lanes; same time axis. */
+
+.graph-editor {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  background: #1c1c1c;
+  overflow: hidden;
+}
+
+.graph-svg {
+  display: block;
+  touch-action: none;
+}
+
+.graph-grid-line {
+  stroke: #2c2c2c;
+  stroke-width: 1;
+}
+
+.graph-grid-line.is-zero {
+  stroke: #4a4a4a;
+}
+
+.graph-curve {
+  fill: none;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.graph-key {
+  fill: #1c1c1c;
+  stroke-width: 1.5;
+  cursor: move;
+}
+
+.graph-key.is-selected {
+  fill: #4da3ff;
+  stroke: #fff !important;
+}
+
+.graph-playhead {
+  stroke: #3ca0ff;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.graph-axis {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(28, 28, 28, 0.92), rgba(28, 28, 28, 0));
+}
+
+.graph-axis span {
+  position: absolute;
+  left: 4px;
+  color: #8f8f8f;
+  font-size: 10px;
+  line-height: 12px;
+}
+
+.graph-empty {
+  position: absolute;
+  left: 0;
+  top: 40%;
+  color: #8f8f8f;
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.graph-toolbar {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  background: #232323;
+  border-top: 1px solid #333;
+  overflow-x: auto;
+}
+
+.graph-toolbar button {
+  flex: 0 0 auto;
+  height: 20px;
+  padding: 0 8px;
+  color: #cfcfcf;
+  font-size: 11px;
+  background: #2e2e2e;
+  border: 1px solid #3c3c3c;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.graph-toolbar button:hover {
+  background: #383838;
+}
+
+.graph-toolbar button.is-active {
+  color: #fff;
+  background: #2f6fb5;
+  border-color: #4a8fd6;
+}
+
+.graph-toolbar-gap {
+  flex: 0 0 8px;
+}
+
+.graph-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.graph-chip i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.graph-chip.is-off {
+  opacity: 0.45;
+}

@@ -3262,3 +3262,58 @@ body,
   border-top: 1px solid #3a3a3a;
 }
 
+/* ===== Part 9: home quick cards ===== */
+.home-quick-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  margin: -8px 0 30px;
+}
+
+.quick-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 14px;
+  color: var(--text-primary);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quick-card:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--border-light);
+}
+
+.quick-card:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.quick-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.quick-card-text strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.quick-card-text small {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-page.is-drop-active {
+  outline: 2px dashed var(--accent);
+  outline-offset: -8px;
+}

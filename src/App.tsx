@@ -13,6 +13,8 @@ import MaterialIcon from './features/workspace/components/MaterialIcon';
 import ResolutionWarning from './components/common/ResolutionWarning';
 import { MAX_FPS, MAX_RESOLUTION, MIN_FPS } from './config';
 import { clampFps } from './utils/deviceProfile';
+import { formatRelativeTime } from './utils/relativeTime';
+import { formatBytes, getStoredProjectBytes } from './utils/projectSize';
 import Workspace from './features/workspace/Workspace';
 import type { Project } from './features/project/project.types';
 
@@ -32,6 +34,13 @@ type Template = {
 };
 
 type Section = 'Home' | 'Templates' | 'Learn' | 'Settings' | 'Help';
+
+// One-click starting points on the Home screen.
+const QUICK_STARTS = [
+  { label: 'YouTube 1080p', hint: '1920 × 1080', width: 1920, height: 1080, icon: 'smart_display' },
+  { label: 'Vertical 9:16', hint: '1080 × 1920', width: 1080, height: 1920, icon: 'smartphone' },
+  { label: 'Square 1:1', hint: '1080 × 1080', width: 1080, height: 1080, icon: 'crop_square' },
+];
 type ViewMode = 'list' | 'grid';
 
 const STORAGE_KEY = 'brx-editor-projects';
@@ -341,6 +350,7 @@ function App() {
   } | null>(null);
 
   const fileInput = useRef<HTMLInputElement>(null);
+  const [dropActive, setDropActive] = useState(false);
 
   const allTemplates = useMemo(
     () => [...templates, ...savedTemplates],
@@ -373,6 +383,26 @@ function App() {
           : a.name.localeCompare(b.name),
       );
   }, [projects, search, sortNewest]);
+
+  // The most recently opened project (for "Continue").
+  const lastProject = useMemo(
+    () =>
+      [...projects].sort(
+        (a, b) =>
+          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+      )[0],
+    [projects],
+  );
+
+  // Size of each project's saved work. Recounted when you come back from the editor.
+  const projectSizes = useMemo(
+    () =>
+      Object.fromEntries(
+        projects.map((project) => [project.id, getStoredProjectBytes(project.id)]),
+      ) as Record<string, number>,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [projects, activeProject],
+  );
 
   function updateProjects(nextProjects: Project[]) {
     setProjects(nextProjects);
@@ -881,7 +911,25 @@ function App() {
 
         <div className="page-content">
           {section === 'Home' && (
-            <section className="home-page">
+            <section
+              className={'home-page' + (dropActive ? ' is-drop-active' : '')}
+              onDragOver={(event) => {
+                if (event.dataTransfer.types.includes('Files')) {
+                  event.preventDefault();
+                  setDropActive(true);
+                }
+              }}
+              onDragLeave={(event) => {
+                if (event.currentTarget === event.target) {
+                  setDropActive(false);
+                }
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDropActive(false);
+                openProjectFile(event.dataTransfer.files?.[0]);
+              }}
+            >
               <div className="home-heading">
                 <div>
                   <div className="eyebrow">BRX CREATIVE WORKSPACE</div>
@@ -896,6 +944,7 @@ function App() {
                 <button
                   type="button"
                   className="home-action-button"
+                  title="New Project (Ctrl+N)"
                   onClick={() => openNewProject()}
                 >
                   <MaterialIcon name="add" size={19} />
@@ -905,6 +954,7 @@ function App() {
                 <button
                   type="button"
                   className="home-action-button"
+                  title="Open Project (Ctrl+O), or drop a project file on this page"
                   onClick={() => fileInput.current?.click()}
                 >
                   <MaterialIcon name="folder_open" size={19} />
@@ -920,6 +970,49 @@ function App() {
                     openProjectFile(event.target.files?.[0])
                   }
                 />
+              </div>
+
+              <div className="home-quick-cards">
+                <button
+                  type="button"
+                  className="quick-card"
+                  disabled={!lastProject}
+                  title="Open the project you worked on last"
+                  onClick={() => lastProject && launchProject(lastProject)}
+                >
+                  <MaterialIcon name="history" size={22} />
+                  <span className="quick-card-text">
+                    <strong>Continue</strong>
+                    <small>
+                      {lastProject
+                        ? lastProject.name + ' · ' + formatRelativeTime(lastProject.updatedAt)
+                        : 'No recent project yet'}
+                    </small>
+                  </span>
+                </button>
+
+                {QUICK_STARTS.map((quick) => (
+                  <button
+                    type="button"
+                    className="quick-card"
+                    key={quick.label}
+                    title={'New project, ' + quick.hint}
+                    onClick={() =>
+                      openNewProject({
+                        ...templates[0],
+                        name: quick.label,
+                        width: quick.width,
+                        height: quick.height,
+                      })
+                    }
+                  >
+                    <MaterialIcon name={quick.icon} size={22} />
+                    <span className="quick-card-text">
+                      <strong>{quick.label}</strong>
+                      <small>{quick.hint}</small>
+                    </span>
+                  </button>
+                ))}
               </div>
 
               <section className="projects-section">
@@ -1003,7 +1096,7 @@ function App() {
                     {viewMode === 'list' && (
                       <div className="project-list-heading">
                         <span>NAME</span>
-                        <span>RECENT</span>
+                        <span>OPENED</span>
                         <span>SIZE</span>
                         <span>TYPE</span>
                         <span />
@@ -1031,17 +1124,20 @@ function App() {
                           <div className="project-info">
                             <strong>{project.name}</strong>
                             <span>
-                              {project.width} × {project.height}
+                              {project.width} × {project.height} · {project.fps} fps
                             </span>
                           </div>
 
                           {viewMode === 'list' && (
                             <>
-                              <span className="project-recent">
-                                {formatDate(project.updatedAt)}
+                              <span
+                                className="project-recent"
+                                title={formatDate(project.updatedAt)}
+                              >
+                                {formatRelativeTime(project.updatedAt)}
                               </span>
-                              <span className="project-size">
-                                {project.width} × {project.height}
+                              <span className="project-size" title="Saved work in this browser">
+                                {formatBytes(projectSizes[project.id] ?? 0)}
                               </span>
                               <span className="project-type">BRX Project</span>
                             </>
