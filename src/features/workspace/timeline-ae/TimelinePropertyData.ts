@@ -3,7 +3,7 @@ import type {
   EditorLayerProperties,
 } from '../../project/project.types';
 
-type PropertyDefinition = {
+export type PropertyDefinition = {
   label: string;
   value: string;
   animationNames: AnimatedPropertyName[];

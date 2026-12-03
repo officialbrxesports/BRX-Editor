@@ -25,6 +25,7 @@ import type {
 import { useWorkspace } from '../../hooks/useWorkspace';
 import WorkspaceMenus, { type MenuRequest } from './WorkspaceMenus';
 import { isTypingTarget } from '../../utils/shortcuts';
+import { deletePropertyKeyframes } from './transformProperties';
 
 import './Workspace.css';
 import '../../styles/ae-theme.css';
@@ -672,6 +673,25 @@ export default function Workspace({
         />
         <RightPanelStack
           selectedLayer={editor.selectedLayer}
+          animation={editor.animations.find((item) => item.layerId === editor.selectedLayerId)}
+          onDeleteKeyframes={(propertyNames) => {
+            if (!editor.selectedLayerId) return;
+            deletePropertyKeyframes(
+              editor.selectedLayerId,
+              editor.animations.find((item) => item.layerId === editor.selectedLayerId),
+              propertyNames,
+              editor.beginLayerEdit,
+              editor.deleteKeyframe,
+            );
+          }}
+          onResetProperty={(propertyNames) => {
+            if (editor.selectedLayerId) {
+              editor.resetAnimatedProperties([editor.selectedLayerId], propertyNames);
+            }
+          }}
+          onResetTransform={() => {
+            if (editor.selectedLayerId) editor.resetTransform([editor.selectedLayerId]);
+          }}
           onChange={editor.updateSelectedLayer}
           onLiveChange={(updates, keyframeProperties) => {
             if (editor.selectedLayerId) {

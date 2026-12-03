@@ -29,6 +29,7 @@ import type {
   AnimatedPropertyName,
   EditorLayerProperties,
   EditorTool,
+  LayerAnimation,
   WorkspaceProjectItem,
 } from '../../project/project.types';
 
@@ -677,6 +678,10 @@ type RightPanelStackProps = {
   ) => void;
   onBeginEdit: () => () => void;
   onFlip?: (axis: 'horizontal' | 'vertical') => void;
+  animation?: LayerAnimation;
+  onDeleteKeyframes?: (propertyNames: AnimatedPropertyName[]) => void;
+  onResetProperty?: (propertyNames: AnimatedPropertyName[]) => void;
+  onResetTransform?: () => void;
   currentTime: number;
   isPlaying: boolean;
   isMuted: boolean;
@@ -693,6 +698,10 @@ export function RightPanelStack({
   onLiveChange,
   onBeginEdit,
   onFlip,
+  animation,
+  onDeleteKeyframes,
+  onResetProperty,
+  onResetTransform,
   currentTime,
   isPlaying,
   isMuted,
@@ -869,6 +878,10 @@ export function RightPanelStack({
                       onLiveChange={onLiveChange}
                       onBeginEdit={onBeginEdit}
                       onFlip={onFlip}
+                      animation={animation}
+                      onDeleteKeyframes={onDeleteKeyframes}
+                      onResetProperty={onResetProperty}
+                      onResetTransform={onResetTransform}
                     />
                   ) : (
                     <div className="ae-placeholder-panel">
