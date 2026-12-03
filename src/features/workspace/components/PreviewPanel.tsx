@@ -1089,6 +1089,7 @@ export default function PreviewPanel({
 
   const handleOverlayPointerDown = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
+      event.stopPropagation();
       const { layer, world } = overlayStateRef.current;
 
       if (!layer || !world) {

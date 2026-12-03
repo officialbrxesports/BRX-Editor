@@ -1,28 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
+  Diamond,
   FlipHorizontal,
   FlipVertical,
   Image,
   Layers3,
   Lock,
   Link2,
+  Settings2,
   RotateCw,
   SlidersHorizontal,
-  Settings2,
-  Timer,
   Unlock,
 } from 'lucide-react';
-import type {
-  AnimatedPropertyName,
-  EditorLayerProperties,
-  LayerAnimation,
-} from '../../project/project.types';
+import type { AnimatedPropertyName, EditorLayerProperties, Keyframe, LayerAnimation } from '../../project/project.types';
 import { getProperties, type PropertyDefinition } from '../timeline-ae/TimelinePropertyData';
+import { evaluateProperty } from '../animation';
 import {
-  confirmDeleteKeyframes,
   formatRotation,
   getScaleChange,
-  getStopwatchArm,
   isPropertyAnimated,
 } from '../transformProperties';
 import NumberScrubField from './NumberScrubField';
@@ -44,10 +39,42 @@ type PropertiesPanelProps = {
   onFlip?: (axis: 'horizontal' | 'vertical') => void;
   /** Deletes all keyframes of these properties (one undo step). */
   onDeleteKeyframes?: (propertyNames: AnimatedPropertyName[]) => void;
+  onDeleteKeyframe?: (propertyName: AnimatedPropertyName, keyframeId: string) => void;
+  onUpdateKeyframe?: (
+    propertyName: AnimatedPropertyName,
+    keyframeId: string,
+    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation'>>,
+  ) => void;
+  currentTime?: number;
+  duration?: number;
+  fps?: number;
+  onSeekTime?: (time: number) => void;
   onResetTransform?: () => void;
   onResetProperty?: (propertyNames: AnimatedPropertyName[]) => void;
-  onOpenCurveEditor?: (property: PropertyDefinition) => void;
 };
+
+const ANIMATION_FIELD: Record<AnimatedPropertyName, keyof EditorLayerProperties> = {
+  positionX: 'x',
+  positionY: 'y',
+  scaleX: 'scaleX',
+  scaleY: 'scaleY',
+  rotation: 'rotation',
+  opacity: 'opacity',
+  anchorX: 'anchorX',
+  anchorY: 'anchorY',
+};
+
+function getLayerPropertyValue(
+  layer: EditorLayerProperties,
+  name: AnimatedPropertyName,
+): number {
+  const value = layer[ANIMATION_FIELD[name]];
+  if (typeof value === 'number') return value;
+  if (name === 'anchorX') return layer.width / 2;
+  if (name === 'anchorY') return layer.height / 2;
+  if (name === 'scaleX' || name === 'scaleY') return 100;
+  return 0;
+}
 
 type NumberFieldOptions = {
   label: string;
@@ -62,17 +89,6 @@ type NumberFieldOptions = {
   animationName?: AnimatedPropertyName;
 };
 
-const SLIDER_KEYS = new Set([
-  'ArrowLeft',
-  'ArrowRight',
-  'ArrowUp',
-  'ArrowDown',
-  'PageUp',
-  'PageDown',
-  'Home',
-  'End',
-]);
-
 export default function PropertiesPanel({
   selectedLayer = null,
   animation,
@@ -80,36 +96,11 @@ export default function PropertiesPanel({
   onLiveChange,
   onBeginEdit = () => () => {},
   onFlip,
-  onDeleteKeyframes,
+  onDeleteKeyframe,
+  currentTime = 0,
   onResetTransform,
-  onResetProperty,
-  onOpenCurveEditor,
 }: PropertiesPanelProps) {
   const [scaleLinked, setScaleLinked] = useState(true);
-  const [openPropertyMenu, setOpenPropertyMenu] = useState<string | null>(null);
-  // The opacity slider takes ONE undo snapshot per drag (or key press).
-  const opacityEditing = useRef(false);
-
-  useEffect(() => {
-    if (!openPropertyMenu) return;
-
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element) || !target.closest('.pp-property-menu-wrap')) {
-        setOpenPropertyMenu(null);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpenPropertyMenu(null);
-    };
-
-    document.addEventListener('pointerdown', closeOnOutsideClick);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsideClick);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [openPropertyMenu]);
   if (!selectedLayer) {
     return (
       <aside className="properties-panel">
@@ -146,6 +137,9 @@ export default function PropertiesPanel({
     const animated = animationName
       ? isPropertyAnimated(animation, [animationName])
       : false;
+    const displayValue = animated && animationName
+      ? valueAtPlayhead(animationName)
+      : value;
 
     return (
       <div className="property-field" key={field}>
@@ -153,7 +147,7 @@ export default function PropertiesPanel({
         <div className="property-input-wrap">
           <NumberScrubField
             label={label}
-            value={value}
+            value={displayValue}
             unit={unit}
             rate={rate}
             min={min}
@@ -173,102 +167,55 @@ export default function PropertiesPanel({
     );
   };
 
-  // Same rule as the timeline: animated = the property has real keyframes.
-  const toggleStopwatch = (property: PropertyDefinition) => {
-    if (isPropertyAnimated(animation, property.animationNames)) {
-      if (!confirmDeleteKeyframes(property.label)) return;
-      onDeleteKeyframes?.(property.animationNames);
-      return;
-    }
-
-    const arm = getStopwatchArm(property.label, selectedLayer);
-    onBeginEdit();
-    onLiveChange?.(arm.updates, arm.keyframeProperties);
-  };
+  const valueAtPlayhead = (propertyName: AnimatedPropertyName) =>
+    evaluateProperty(
+      animation?.properties[propertyName]?.keyframes ?? [],
+      currentTime,
+      getLayerPropertyValue(selectedLayer, propertyName),
+    );
 
   const renderProperty = (property: PropertyDefinition) => {
     const animated = isPropertyAnimated(animation, property.animationNames);
+    const keyframesAtPlayhead = property.animationNames.flatMap((name) =>
+      animation?.properties[name]?.keyframes
+        .filter((keyframe) => Math.abs(keyframe.time - currentTime) < 0.001)
+        .map((keyframe) => ({ name, id: keyframe.id })) ?? [],
+    );
+    const toggleKeyframe = () => {
+      if (keyframesAtPlayhead.length > 0) {
+        onBeginEdit();
+        keyframesAtPlayhead.forEach(({ name, id }) => onDeleteKeyframe?.(name, id));
+        return;
+      }
+      const updates: Partial<EditorLayerProperties> = {};
+      for (const name of property.animationNames) {
+        Object.assign(updates, { [ANIMATION_FIELD[name]]: valueAtPlayhead(name) });
+      }
+      onBeginEdit();
+      onLiveChange?.(updates, property.animationNames);
+    };
 
     return (
       <div className="pp-prop" key={property.label}>
-        <div className="pp-prop-head">
-          <button
-            type="button"
-            className={`property-stopwatch ${animated ? 'is-armed' : ''}`}
-            title={animated ? 'Stop keyframing this property' : 'Enable keyframing for this property'}
-            aria-label={`${animated ? 'Disable' : 'Enable'} ${property.label} keyframing`}
-            aria-pressed={animated}
-            disabled={locked}
-            onClick={() => toggleStopwatch(property)}
-          >
-            <Timer size={12} />
-          </button>
-          <div
-            className="pp-property-menu-wrap"
-          >
-            <button
-              type="button"
-              className="property-stopwatch pp-property-menu-button"
-              title={`${property.label} options`}
-              aria-label={`${property.label} options`}
-              aria-haspopup="menu"
-              aria-expanded={openPropertyMenu === property.label}
-              disabled={locked}
-              onClick={() => setOpenPropertyMenu((current) => current === property.label ? null : property.label)}
-            >
-              <Settings2 size={12} />
-            </button>
-            {openPropertyMenu === property.label && (
-              <div className="pp-property-menu" role="menu" aria-label={`${property.label} options`}>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    onResetProperty?.(property.animationNames);
-                    setOpenPropertyMenu(null);
-                  }}
-                >
-                  Reset
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    onOpenCurveEditor?.(property);
-                    setOpenPropertyMenu(null);
-                  }}
-                >
-                  Curve Editor
-                </button>
-              </div>
-            )}
-          </div>
+        <button type="button" className="pp-property-settings" title={`${property.label} settings`} aria-label={`${property.label} settings`} disabled={locked}>
+          <Settings2 size={12} />
+        </button>
+        <span className="pp-prop-name">
           <span className="pp-prop-label">{property.label}</span>
-          {property.label === 'Scale' && (
-            <button
-              type="button"
-              className={`property-stopwatch ${scaleLinked ? 'is-armed' : ''}`}
-              title={scaleLinked ? 'Unlock scale proportions' : 'Lock scale proportions'}
-              aria-label={scaleLinked ? 'Unlock scale proportions' : 'Lock scale proportions'}
-              aria-pressed={scaleLinked}
-              disabled={locked}
-              onClick={() => setScaleLinked((linked) => !linked)}
-            >
-              <Link2 size={12} />
-            </button>
-          )}
-        </div>
-
+          <button type="button" className={`pp-keyframe-button ${keyframesAtPlayhead.length ? 'is-active' : ''}`} title={keyframesAtPlayhead.length ? `Delete ${property.label} keyframe at playhead` : `Add ${property.label} keyframe`} aria-label={keyframesAtPlayhead.length ? `Delete ${property.label} keyframe at playhead` : `Add ${property.label} keyframe`} disabled={locked} onClick={toggleKeyframe}>
+            <Diamond size={12} />
+          </button>
+        </span>
         <div className="pp-prop-values">
-          {property.label === 'Anchor Point' && (
+          {property.label === 'Pivot' && (
             <>
               <span className="pp-axis">
                 <span>X</span>
-                <NumberScrubField label="Anchor X" value={selectedLayer.anchorX ?? selectedLayer.width / 2} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(anchorX) => onLiveChange?.({ anchorX }, animated ? ['anchorX'] : undefined)} />
+                <NumberScrubField label="Pivot X" value={animated ? valueAtPlayhead('anchorX') : selectedLayer.anchorX ?? selectedLayer.width / 2} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(anchorX) => onLiveChange?.({ anchorX }, animated ? ['anchorX'] : undefined)} />
               </span>
               <span className="pp-axis">
                 <span>Y</span>
-                <NumberScrubField label="Anchor Y" value={selectedLayer.anchorY ?? selectedLayer.height / 2} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(anchorY) => onLiveChange?.({ anchorY }, animated ? ['anchorY'] : undefined)} />
+                <NumberScrubField label="Pivot Y" value={animated ? valueAtPlayhead('anchorY') : selectedLayer.anchorY ?? selectedLayer.height / 2} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(anchorY) => onLiveChange?.({ anchorY }, animated ? ['anchorY'] : undefined)} />
               </span>
             </>
           )}
@@ -276,11 +223,11 @@ export default function PropertiesPanel({
             <>
               <span className="pp-axis">
                 <span>X</span>
-                <NumberScrubField label="Position X" value={selectedLayer.x} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(x) => onLiveChange?.({ x }, animated ? ['positionX'] : undefined)} />
+                <NumberScrubField label="Position X" value={animated ? valueAtPlayhead('positionX') : selectedLayer.x} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(x) => onLiveChange?.({ x }, animated ? ['positionX'] : undefined)} />
               </span>
               <span className="pp-axis">
                 <span>Y</span>
-                <NumberScrubField label="Position Y" value={selectedLayer.y} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(y) => onLiveChange?.({ y }, animated ? ['positionY'] : undefined)} />
+                <NumberScrubField label="Position Y" value={animated ? valueAtPlayhead('positionY') : selectedLayer.y} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(y) => onLiveChange?.({ y }, animated ? ['positionY'] : undefined)} />
               </span>
             </>
           )}
@@ -290,12 +237,15 @@ export default function PropertiesPanel({
                 <span>X</span>
                 <NumberScrubField
                   label="Scale X"
-                  value={selectedLayer.scaleX ?? 100}
+                  value={animated ? valueAtPlayhead('scaleX') : selectedLayer.scaleX ?? 100}
                   unit="%"
                   disabled={locked}
                   onBeginEdit={onBeginEdit}
                   onChange={(scaleX) => {
-                    const change = getScaleChange('scaleX', scaleX, selectedLayer, scaleLinked, animated);
+                    const layerAtPlayhead = animated
+                      ? { ...selectedLayer, scaleX: valueAtPlayhead('scaleX'), scaleY: valueAtPlayhead('scaleY') }
+                      : selectedLayer;
+                    const change = getScaleChange('scaleX', scaleX, layerAtPlayhead, scaleLinked, animated);
                     onLiveChange?.(change.updates, change.keyframeProperties);
                   }}
                 />
@@ -304,22 +254,34 @@ export default function PropertiesPanel({
                 <span>Y</span>
                 <NumberScrubField
                   label="Scale Y"
-                  value={selectedLayer.scaleY ?? 100}
+                  value={animated ? valueAtPlayhead('scaleY') : selectedLayer.scaleY ?? 100}
                   unit="%"
                   disabled={locked}
                   onBeginEdit={onBeginEdit}
                   onChange={(scaleY) => {
-                    const change = getScaleChange('scaleY', scaleY, selectedLayer, scaleLinked, animated);
+                    const layerAtPlayhead = animated
+                      ? { ...selectedLayer, scaleX: valueAtPlayhead('scaleX'), scaleY: valueAtPlayhead('scaleY') }
+                      : selectedLayer;
+                    const change = getScaleChange('scaleY', scaleY, layerAtPlayhead, scaleLinked, animated);
                     onLiveChange?.(change.updates, change.keyframeProperties);
                   }}
                 />
               </span>
+              <button
+                type="button"
+                className={`pp-scale-link ${scaleLinked ? 'is-linked' : ''}`}
+                title={scaleLinked ? 'Unlock scale proportions' : 'Lock scale proportions'}
+                aria-label={scaleLinked ? 'Unlock scale proportions' : 'Lock scale proportions'}
+                aria-pressed={scaleLinked}
+                disabled={locked}
+                onClick={() => setScaleLinked((linked) => !linked)}
+              ><Link2 size={12} /></button>
             </>
           )}
           {property.label === 'Rotation' && (
             <NumberScrubField
               label="Rotation"
-              value={selectedLayer.rotation}
+              value={animated ? valueAtPlayhead('rotation') : selectedLayer.rotation}
               disabled={locked}
               format={formatRotation}
               onBeginEdit={onBeginEdit}
@@ -327,40 +289,7 @@ export default function PropertiesPanel({
             />
           )}
           {property.label === 'Opacity' && (
-            <>
-              <NumberScrubField label="Opacity" value={selectedLayer.opacity} unit="%" min={0} max={100} disabled={locked} onBeginEdit={onBeginEdit} onChange={(opacity) => onLiveChange?.({ opacity }, animated ? ['opacity'] : undefined)} />
-              <div className="pp-prop-slider">
-                <input
-                  className="property-range"
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={selectedLayer.opacity}
-                  disabled={locked}
-                  aria-label="Layer opacity"
-                  onChange={(event) => {
-                    if (!opacityEditing.current) {
-                      opacityEditing.current = true;
-                      onBeginEdit();
-                    }
-                    onLiveChange?.(
-                      { opacity: Number(event.currentTarget.value) },
-                      animated ? ['opacity'] : undefined,
-                    );
-                  }}
-                  onKeyDown={(event) => {
-                    // Each arrow key press is its own undo step.
-                    if (SLIDER_KEYS.has(event.key)) opacityEditing.current = false;
-                  }}
-                  onPointerUp={() => { opacityEditing.current = false; }}
-                  onBlur={() => { opacityEditing.current = false; }}
-                />
-                <div className="property-range-labels">
-                  <span>0%</span>
-                  <span>100%</span>
-                </div>
-              </div>
-            </>
+            <NumberScrubField label="Opacity" value={animated ? valueAtPlayhead('opacity') : selectedLayer.opacity} unit="%" min={0} max={100} disabled={locked} onBeginEdit={onBeginEdit} onChange={(opacity) => onLiveChange?.({ opacity }, animated ? ['opacity'] : undefined)} />
           )}
         </div>
       </div>
@@ -404,9 +333,7 @@ export default function PropertiesPanel({
       </div>
 
       <div className="property-section">
-        <div className="property-section-heading pp-transform-heading">
-          <Layers3 size={16} />
-          <h4>Transform</h4>
+        <div className="pp-reset-row">
           <button
             type="button"
             className="pp-reset-button"
@@ -438,6 +365,10 @@ export default function PropertiesPanel({
               <FlipHorizontal size={14} />
               <span>Flip H</span>
             </button>
+            <button type="button" className="pp-keyframe-button" title="Add/update horizontal flip keyframe" aria-label="Add/update horizontal flip keyframe" disabled={locked} onClick={() => {
+              onBeginEdit();
+              onLiveChange?.({ scaleX: valueAtPlayhead('scaleX') }, ['scaleX']);
+            }}><Diamond size={12} /></button>
             <button
               type="button"
               className="property-flip-button"
@@ -449,6 +380,10 @@ export default function PropertiesPanel({
               <FlipVertical size={14} />
               <span>Flip V</span>
             </button>
+            <button type="button" className="pp-keyframe-button" title="Add/update vertical flip keyframe" aria-label="Add/update vertical flip keyframe" disabled={locked} onClick={() => {
+              onBeginEdit();
+              onLiveChange?.({ scaleY: valueAtPlayhead('scaleY') }, ['scaleY']);
+            }}><Diamond size={12} /></button>
           </div>
           {(selectedLayer.type === 'image' || selectedLayer.type === 'video') && (
             <div className="property-field property-border-field">

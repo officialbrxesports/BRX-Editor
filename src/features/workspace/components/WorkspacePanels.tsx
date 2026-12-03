@@ -29,6 +29,7 @@ import type {
   AnimatedPropertyName,
   EditorLayerProperties,
   EditorTool,
+  Keyframe,
   LayerAnimation,
   WorkspaceProjectItem,
 } from '../../project/project.types';
@@ -680,9 +681,18 @@ type RightPanelStackProps = {
   onFlip?: (axis: 'horizontal' | 'vertical') => void;
   animation?: LayerAnimation;
   onDeleteKeyframes?: (propertyNames: AnimatedPropertyName[]) => void;
+  onDeleteKeyframe?: (propertyName: AnimatedPropertyName, keyframeId: string) => void;
+  onUpdateKeyframe?: (
+    propertyName: AnimatedPropertyName,
+    keyframeId: string,
+    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation'>>,
+  ) => void;
   onResetProperty?: (propertyNames: AnimatedPropertyName[]) => void;
   onResetTransform?: () => void;
   currentTime: number;
+  duration: number;
+  fps: number;
+  onSeekTime: (time: number) => void;
   isPlaying: boolean;
   isMuted: boolean;
   zoom: number;
@@ -700,9 +710,14 @@ export function RightPanelStack({
   onFlip,
   animation,
   onDeleteKeyframes,
+  onDeleteKeyframe,
+  onUpdateKeyframe,
   onResetProperty,
   onResetTransform,
   currentTime,
+  duration,
+  fps,
+  onSeekTime,
   isPlaying,
   isMuted,
   zoom,
@@ -880,6 +895,12 @@ export function RightPanelStack({
                       onFlip={onFlip}
                       animation={animation}
                       onDeleteKeyframes={onDeleteKeyframes}
+                      onDeleteKeyframe={onDeleteKeyframe}
+                      onUpdateKeyframe={onUpdateKeyframe}
+                      currentTime={currentTime}
+                      duration={duration}
+                      fps={fps}
+                      onSeekTime={onSeekTime}
                       onResetProperty={onResetProperty}
                       onResetTransform={onResetTransform}
                     />
