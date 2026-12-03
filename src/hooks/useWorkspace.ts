@@ -3213,6 +3213,39 @@ export function useWorkspace({
     [pushHistory, commitLayers, clearKeyframes],
   );
 
+  const resetAnimatedProperties = useCallback(
+    (layerIds: string[], propertyNames: AnimatedPropertyName[]) => {
+      const targets = new Set(
+        layersRef.current
+          .filter((layer) => layerIds.includes(layer.id) && !layer.locked)
+          .map((layer) => layer.id),
+      );
+
+      if (targets.size === 0 || propertyNames.length === 0) return;
+
+      pushHistory();
+      commitLayers(
+        layersRef.current.map((layer) => {
+          if (!targets.has(layer.id)) return layer;
+
+          const updates: Partial<EditorLayerProperties> = {};
+          if (propertyNames.includes('anchorX')) updates.anchorX = layer.width / 2;
+          if (propertyNames.includes('anchorY')) updates.anchorY = layer.height / 2;
+          if (propertyNames.includes('positionX')) updates.x = widthRef.current / 2;
+          if (propertyNames.includes('positionY')) updates.y = heightRef.current / 2;
+          if (propertyNames.includes('scaleX')) updates.scaleX = 100;
+          if (propertyNames.includes('scaleY')) updates.scaleY = 100;
+          if (propertyNames.includes('rotation')) updates.rotation = 0;
+          if (propertyNames.includes('opacity')) updates.opacity = 100;
+
+          return { ...layer, ...updates };
+        }),
+      );
+      clearKeyframes(targets, propertyNames);
+    },
+    [pushHistory, commitLayers, clearKeyframes],
+  );
+
   // Fit (whole layer inside the canvas) or Fill (canvas fully covered).
   // The layer's centre goes to the canvas centre, flips are kept.
   const fitLayersToCanvas = useCallback(
@@ -3703,6 +3736,7 @@ export function useWorkspace({
     hasEffectsClipboard,
     moveLayerOrder,
     resetTransform,
+    resetAnimatedProperties,
     fitLayersToCanvas,
     alignLayers,
     addKeyframesAtPlayhead,

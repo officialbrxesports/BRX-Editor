@@ -14,7 +14,6 @@
   --tl-keyframe-selected: #5aaaff;
   --tl-green-cache: #3aa04a;
   --tl-row-height: 19px;
-  --tl-property-height: 18px;
   --tl-left-width: 40%;
   --tl-columns: 16px 16px 16px 16px 20px 20px minmax(72px, 1fr) 14px 14px 14px 14px 14px 14px 14px 14px 74px 17px 62px 104px;
   position: relative;

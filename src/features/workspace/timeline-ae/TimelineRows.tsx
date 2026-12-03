@@ -18,7 +18,6 @@ import type {
   TrackMatteMode,
 } from '../../project/project.types';
 import { getProperties } from './TimelinePropertyData';
-import { PropertyRows } from './TimelineProperties';
 import LinkToPicker from './LinkToPicker';
 import './TimelineGroups.css';
 import type { MenuRequest } from '../WorkspaceMenus';
@@ -1939,31 +1938,6 @@ export default function TimelineRows({
                   }} />;
                 })}
               </div>
-              {expanded && (
-                <PropertyRows
-                  layer={layer}
-                  animation={animationMap.get(layer.id)}
-                  onBeginEdit={onBeginLayerEdit}
-                  onDeleteKeyframes={(propertyNames) => {
-                    const targets = propertyNames.flatMap((propertyName) =>
-                      animationMap.get(layer.id)?.properties[propertyName]?.keyframes.map((keyframe) => ({
-                        propertyName,
-                        keyframeId: keyframe.id,
-                      })) ?? [],
-                    );
-                    if (targets.length === 0) return;
-                    onBeginLayerEdit();
-                    targets.forEach(({ propertyName, keyframeId }) =>
-                      onDeleteKeyframe(layer.id, propertyName, keyframeId, false),
-                    );
-                  }}
-                  onLiveChange={(updates, keyframeProperties) => onUpdateLayers(
-                    { [layer.id]: updates },
-                    undefined,
-                    { keyframeProperties, time: currentTime },
-                  )}
-                />
-              )}
             </Fragment>
           );
         })}
@@ -2132,7 +2106,6 @@ export default function TimelineRows({
                 </div>
                 {expanded && (
                   <>
-                    <div className="tl-track-property-row tl-transform-track" />
                     {getProperties(layer).map((property) => {
                       const keyframes = property.animationNames.flatMap((name) =>
                         animationMap.get(layer.id)?.properties[name]?.keyframes.map((keyframe) => ({

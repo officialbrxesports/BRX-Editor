@@ -721,6 +721,13 @@ button:disabled {
   background: #202020;
 }
 
+.ae-right-panel-content:has(.properties-panel) {
+  max-height: calc(100vh - 400px);
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .ae-preview-transport {
   display: flex;
   align-items: center;
