@@ -17,7 +17,6 @@ import type {
   LayerAnimation,
   TrackMatteMode,
 } from '../../project/project.types';
-import { getProperties } from './TimelinePropertyData';
 import LinkToPicker from './LinkToPicker';
 import './TimelineGroups.css';
 import type { MenuRequest } from '../WorkspaceMenus';
@@ -94,12 +93,10 @@ type TimelineKeyframeSelection = {
 
 type TimelineKeyframeDrag = {
   pointerId: number;
-  element: HTMLElement;
+  targets: Array<TimelineKeyframeSelection & { time: number }>;
   startX: number;
-  startTimes: Array<TimelineKeyframeSelection & { time: number }>;
   cancelEdit: (() => void) | null;
   changed: boolean;
-  stretch: boolean;
 };
 
 const blendModeGroups: { label: string; modes: { value: BlendMode; label: string }[] }[] = [
@@ -280,6 +277,7 @@ export default function TimelineRows({
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; layerId?: string } | null>(null);
   const [selectedKeyframes, setSelectedKeyframes] = useState<TimelineKeyframeSelection[]>([]);
+  const keyframeDragRef = useRef<TimelineKeyframeDrag | null>(null);
   const selectedKeyframesRef = useRef(selectedKeyframes);
   selectedKeyframesRef.current = selectedKeyframes;
   const keyframeClipboardRef = useRef<Array<{
@@ -287,7 +285,6 @@ export default function TimelineRows({
     propertyName: AnimatedPropertyName;
     keyframe: Keyframe;
   }>>([]);
-  const keyframeDragRef = useRef<TimelineKeyframeDrag | null>(null);
   const [keyframeContextMenu, setKeyframeContextMenu] = useState<{
     x: number;
     y: number;
@@ -413,7 +410,6 @@ export default function TimelineRows({
 
   useEffect(() => () => {
     layerBarRef.current?.cancelEdit?.();
-    keyframeDragRef.current?.cancelEdit?.();
   }, []);
 
   useEffect(() => {
@@ -758,115 +754,57 @@ export default function TimelineRows({
     animationMap.get(target.layerId)?.properties[target.propertyName]?.keyframes
       .find((keyframe) => keyframe.id === target.keyframeId);
 
-  const beginKeyframeDrag = (
-    event: PointerEvent<HTMLButtonElement>,
-    target: TimelineKeyframeSelection,
-    time: number,
-  ) => {
-    if (event.button !== 0 || layers.find((layer) => layer.id === target.layerId)?.locked) return;
+  const beginLayerKeyframeDrag = (event: PointerEvent<HTMLButtonElement>, target: TimelineKeyframeSelection) => {
+    const keyframe = getKeyframe(target);
+    if (!keyframe || layers.find((layer) => layer.id === target.layerId)?.locked) return;
     event.preventDefault();
     event.stopPropagation();
-    const identity = (item: TimelineKeyframeSelection) =>
-      item.layerId === target.layerId &&
-      item.propertyName === target.propertyName &&
-      item.keyframeId === target.keyframeId;
-    const currentSelection = selectedKeyframesRef.current;
-    const selected = currentSelection.some(identity);
+    const alreadySelected = selectedKeyframesRef.current.some((item) => item.layerId === target.layerId && item.propertyName === target.propertyName && item.keyframeId === target.keyframeId);
     const nextSelection = event.ctrlKey || event.metaKey || event.shiftKey
-      ? selected
-        ? currentSelection.filter((item) => !identity(item))
-        : [...currentSelection, target]
-      : selected
-        ? currentSelection
-        : [target];
-    const dragSelection = nextSelection.some(identity) ? nextSelection : [target];
+      ? alreadySelected
+        ? selectedKeyframesRef.current.filter((item) => !(item.layerId === target.layerId && item.propertyName === target.propertyName && item.keyframeId === target.keyframeId))
+        : [...selectedKeyframesRef.current, target]
+      : alreadySelected ? selectedKeyframesRef.current : [target];
     selectedKeyframesRef.current = nextSelection;
     setSelectedKeyframes(nextSelection);
-    const startTimes = dragSelection.flatMap((item) => {
-      const keyframe = getKeyframe(item);
-      return keyframe ? [{ ...item, time: keyframe.time }] : [];
+    const dragTargets = nextSelection.flatMap((item) => {
+      const selectedKeyframe = getKeyframe(item);
+      return selectedKeyframe ? [{ ...item, time: selectedKeyframe.time }] : [];
     });
-    event.currentTarget.focus();
-    event.currentTarget.setPointerCapture(event.pointerId);
     keyframeDragRef.current = {
       pointerId: event.pointerId,
-      element: event.currentTarget,
+      targets: dragTargets,
       startX: event.clientX,
-      startTimes: startTimes.length ? startTimes : [{ ...target, time }],
       cancelEdit: null,
       changed: false,
-      stretch: event.altKey,
     };
+    event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const moveKeyframeDrag = (event: PointerEvent<HTMLButtonElement>) => {
+  const moveLayerKeyframe = (event: PointerEvent<HTMLButtonElement>) => {
     const drag = keyframeDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    const delta = (event.clientX - drag.startX) / pixelsPerSecond;
-    if (Math.abs(delta * pixelsPerSecond) < 3) return;
-
-    const times = drag.startTimes.map((item) => item.time);
-    const minimum = Math.min(...times);
-    const maximum = Math.max(...times);
-    const anchor = drag.stretch
-      ? times.length > 1 ? minimum : currentTime
-      : 0;
-    const stretchSpan = Math.max(1 / fps, maximum - anchor);
-    const stretchFactor = drag.stretch
-      ? Math.max(0.1, 1 + delta / stretchSpan)
-      : 1;
-    const snapEnabled = snapping || event.shiftKey;
-    const snapTargets = [
-      currentTime,
-      ...animations.flatMap((animation) =>
-        Object.values(animation.properties).flatMap((property) =>
-          property.keyframes
-            .filter((keyframe) =>
-              !drag.startTimes.some((item) => item.keyframeId === keyframe.id),
-            )
-            .map((keyframe) => keyframe.time),
-        ),
-      ),
-    ];
+    event.stopPropagation();
+    const delta = (event.clientX - drag.startX) / Math.max(1, pixelsPerSecond);
+    if (Math.abs(delta * pixelsPerSecond) < 2) return;
     if (!drag.cancelEdit) drag.cancelEdit = onBeginLayerEdit();
-
-    for (const item of drag.startTimes) {
-      const movedTime = drag.stretch
-        ? anchor + (item.time - anchor) * stretchFactor
-        : item.time + delta;
-      const clampedTime = Math.max(0, Math.min(duration, movedTime));
-      const snapTarget = snapEnabled
-        ? snapTargets.find((candidate) =>
-            Math.abs(candidate - clampedTime) <= 8 / pixelsPerSecond,
-          )
-        : undefined;
-      const snappedTime = Math.round(
-        (snapTarget ?? clampedTime) * fps,
-      ) / fps;
-      const time = Math.max(0, Math.min(duration, snappedTime));
-      if (Math.abs(time - item.time) < 0.000001) continue;
-      onUpdateKeyframe(
-        item.layerId,
-        item.propertyName,
-        item.keyframeId,
-        { time },
-        false,
-      );
+    const frameDuration = 1 / Math.max(1, fps);
+    for (const target of drag.targets) {
+      if (layers.find((layer) => layer.id === target.layerId)?.locked) continue;
+      const time = Math.max(0, Math.min(duration, Math.round((target.time + delta) / frameDuration) * frameDuration));
+      if (Math.abs(time - target.time) < 0.000001) continue;
+      onUpdateKeyframe(target.layerId, target.propertyName, target.keyframeId, { time }, false);
       drag.changed = true;
     }
   };
 
-  const finishKeyframeDrag = (
-    event: PointerEvent<HTMLButtonElement>,
-    cancel: boolean,
-  ) => {
-    const drag = keyframeDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (cancel) drag.cancelEdit?.();
-    if (drag.element.hasPointerCapture(drag.pointerId)) {
-      drag.element.releasePointerCapture(drag.pointerId);
+  const endLayerKeyframeDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    if (keyframeDragRef.current?.pointerId !== event.pointerId) return;
+    if (event.type === 'pointercancel' && keyframeDragRef.current.changed) {
+      keyframeDragRef.current.cancelEdit?.();
     }
     keyframeDragRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
   const updateSelectedKeyframesInterpolation = (
@@ -1125,14 +1063,6 @@ export default function TimelineRows({
   const handleTimelineKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const keyframeSelection = selectedKeyframesRef.current;
     if (event.key === 'Escape') {
-      if (keyframeDragRef.current) {
-        event.preventDefault();
-        keyframeDragRef.current.cancelEdit?.();
-        if (keyframeDragRef.current.element.hasPointerCapture(keyframeDragRef.current.pointerId)) {
-          keyframeDragRef.current.element.releasePointerCapture(keyframeDragRef.current.pointerId);
-        }
-        keyframeDragRef.current = null;
-      }
       setKeyframeContextMenu(null);
       return;
     }
@@ -2064,13 +1994,14 @@ export default function TimelineRows({
           )}
           {displayLayers.map((layer) => {
             const selected = layer.id === selectedLayerId || selectedIdsRef.current.includes(layer.id);
-            const expanded = selected;
             const labelClass = getLayerLabelClass(layer);
             const missing = Boolean(layer.sourceId && missingMediaIds.includes(layer.sourceId));
             const start = getLayerStart(layer);
+            const layerDuration = getLayerDuration(layer, duration);
+            const layerAnimation = animationMap.get(layer.id);
             const barStyle = {
               left: `${start * pixelsPerSecond}px`,
-              width: `${getLayerDuration(layer, duration) * pixelsPerSecond}px`,
+              width: `${layerDuration * pixelsPerSecond}px`,
             } as CSSProperties;
 
             return (
@@ -2088,7 +2019,40 @@ export default function TimelineRows({
                       event.preventDefault();
                       openLayerMenu(event.clientX, event.clientY, layer.id);
                     }}
-                  />
+                  >
+                    {layerAnimation && Object.entries(layerAnimation.properties).flatMap(([propertyName, property]) =>
+                      property.keyframes.map((keyframe) => {
+                      const target = { layerId: layer.id, propertyName: propertyName as AnimatedPropertyName, keyframeId: keyframe.id };
+                      const interpolation = keyframe.interpolation === 'hold' ? 'is-hold' : keyframe.interpolation.startsWith('ease') ? 'is-ease' : '';
+                      const isSelectedKeyframe = selectedKeyframes.some((item) => item.layerId === layer.id && item.propertyName === target.propertyName && item.keyframeId === keyframe.id);
+                      const isPlayheadKeyframe = Math.abs(keyframe.time - currentTime) <= Math.max(0.001, 0.5 / Math.max(1, fps));
+                      return <button
+                        type="button"
+                        className={`tl-keyframe ${interpolation} ${isPlayheadKeyframe ? 'is-playhead' : ''} ${isSelectedKeyframe ? 'is-selected' : ''}`}
+                        style={{ left: `${(keyframe.time - start) * pixelsPerSecond}px`, top: '3px' }}
+                        key={`${propertyName}:${keyframe.id}`}
+                        title={`${propertyName} · ${keyframe.time.toFixed(2)}s`}
+                        aria-label={`${propertyName} keyframe at ${keyframe.time.toFixed(2)} seconds`}
+                        aria-current={isPlayheadKeyframe ? 'time' : undefined}
+                        data-layer-id={layer.id}
+                        data-property-name={target.propertyName}
+                        data-keyframe-id={keyframe.id}
+                        onPointerDown={(event) => beginLayerKeyframeDrag(event, target)}
+                        onPointerMove={moveLayerKeyframe}
+                        onPointerUp={endLayerKeyframeDrag}
+                        onPointerCancel={endLayerKeyframeDrag}
+                        onClick={(event) => { event.stopPropagation(); onSelectLayer(layer.id); onSeekTime(keyframe.time); }}
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          selectedKeyframesRef.current = [target];
+                          setSelectedKeyframes([target]);
+                          setKeyframeContextMenu({ x: event.clientX, y: event.clientY, target });
+                        }}
+                      />;
+                      }),
+                    )}
+                  </span>
                   <span
                     className="tl-layer-edge tl-layer-edge-left"
                     style={{ left: `${start * pixelsPerSecond}px` }}
@@ -2104,76 +2068,6 @@ export default function TimelineRows({
                     onPointerDown={(event) => beginLayerBarDrag(event, layer)}
                   />
                 </div>
-                {expanded && (
-                  <>
-                    {getProperties(layer).map((property) => {
-                      const keyframes = property.animationNames.flatMap((name) =>
-                        animationMap.get(layer.id)?.properties[name]?.keyframes.map((keyframe) => ({
-                          keyframe,
-                          propertyName: name,
-                        })) ?? [],
-                      );
-                      return (
-                        <div
-                          className="tl-track-property-row"
-                          data-layer-id={layer.id}
-                          key={property.label}
-                        >
-                          {keyframes.map(({ keyframe, propertyName }) => {
-                            const keyframeStyle = {
-                              left: `${keyframe.time * pixelsPerSecond}px`,
-                            } as CSSProperties;
-                            const interpolation =
-                              keyframe.interpolation === 'hold'
-                                ? 'is-hold'
-                                : keyframe.interpolation.startsWith('ease')
-                                  ? 'is-ease'
-                                  : '';
-
-                            return (
-                              <button
-                                type="button"
-                                className={`tl-keyframe ${interpolation} ${selectedKeyframes.some((target) => target.layerId === layer.id && target.propertyName === propertyName && target.keyframeId === keyframe.id) ? 'is-selected' : ''}`}
-                                style={keyframeStyle}
-                                key={keyframe.id}
-                                title={`${keyframe.time.toFixed(2)}s`}
-                                aria-label={`${property.label} keyframe at ${keyframe.time.toFixed(2)} seconds`}
-                                data-keyframe-id={keyframe.id}
-                                data-property-name={propertyName}
-                                data-layer-id={layer.id}
-                                onPointerDown={(event) => beginKeyframeDrag(event, {
-                                  layerId: layer.id,
-                                  propertyName,
-                                  keyframeId: keyframe.id,
-                                }, keyframe.time)}
-                                onPointerMove={moveKeyframeDrag}
-                                onPointerUp={(event) => finishKeyframeDrag(event, false)}
-                                onPointerCancel={(event) => finishKeyframeDrag(event, true)}
-                                onContextMenu={(event) => {
-                                  event.preventDefault();
-                                  event.stopPropagation();
-                                  const target = { layerId: layer.id, propertyName, keyframeId: keyframe.id };
-                                  selectedKeyframesRef.current = [target];
-                                  setSelectedKeyframes([target]);
-                                  setKeyframeContextMenu({ x: event.clientX, y: event.clientY, target });
-                                }}
-                                onDoubleClick={(event) => {
-                                  event.preventDefault();
-                                  const bounds = event.currentTarget.getBoundingClientRect();
-                                  setKeyframeContextMenu({
-                                    x: bounds.left,
-                                    y: bounds.bottom,
-                                    target: { layerId: layer.id, propertyName, keyframeId: keyframe.id },
-                                  });
-                                }}
-                              />
-                            );
-                          })}
-                        </div>
-                      );
-                    })}
-                  </>
-                )}
               </Fragment>
             );
           })}

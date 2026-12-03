@@ -44,6 +44,7 @@ export function getStopwatchArm(
 ): StopwatchArm {
   switch (label) {
     case 'Anchor Point':
+    case 'Pivot':
       return {
         updates: {
           anchorX: layer.anchorX ?? layer.width / 2,

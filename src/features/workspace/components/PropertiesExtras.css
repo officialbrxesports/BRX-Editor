@@ -135,80 +135,101 @@
 }
 
 .pp-prop {
-  min-width: 0;
-}
-
-.pp-prop-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: 20px minmax(52px, 0.8fr) minmax(0, 1.2fr);
   align-items: center;
   gap: 5px;
   min-width: 0;
-  color: #aaa;
-  font-size: 10px;
+}
+
+.pp-reset-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 2px 0 6px;
 }
 
 .pp-prop-label {
-  flex: 1;
   min-width: 0;
+  color: #aaa;
+  font-size: 10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pp-property-menu-wrap {
-  position: relative;
+.pp-property-settings {
   display: inline-flex;
-  flex: 0 0 auto;
-}
-
-.pp-property-menu-button {
-  padding: 2px;
-}
-
-.pp-property-menu {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 3px);
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  min-width: 112px;
-  padding: 3px;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #25282d;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 40%);
-}
-
-.pp-property-menu button {
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 22px;
+  padding: 0;
   border: 0;
-  padding: 5px 8px;
   background: transparent;
-  color: #ddd;
-  text-align: left;
-  font: inherit;
-  font-size: 11px;
+  color: #858b93;
   cursor: pointer;
 }
 
-.pp-property-menu button:hover {
-  background: #363b42;
+.pp-property-settings:hover:not(:disabled) {
+  color: #fff;
+}
+
+.pp-property-settings:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pp-prop-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pp-keyframe-button {
+  display: inline-flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8b929b;
+  cursor: pointer;
+}
+
+.pp-keyframe-button.is-active {
+  color: #78b4f5;
+}
+
+.pp-keyframe-button.is-active svg {
+  fill: currentColor;
+}
+
+.pp-keyframe-button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .pp-prop-values {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
+  justify-content: flex-end;
   gap: 2px 12px;
   min-width: 0;
-  padding-left: 17px;
+  padding-left: 0;
 }
 
 .pp-axis {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  min-width: 0;
+  min-width: 42px;
+  justify-content: flex-end;
 }
 
 .pp-axis > span:first-child {
@@ -216,15 +237,26 @@
   font-size: 9px;
 }
 
-.pp-prop-slider {
-  min-width: 0;
-  padding-left: 17px;
+.pp-scale-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #dedede;
+  cursor: pointer;
 }
 
-.pp-prop-slider .property-range {
-  display: block;
-  width: 100%;
-  margin: 0;
+.pp-scale-link.is-linked {
+  color: #78b4f5;
+}
+
+.pp-scale-link:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 /* Adapt to the right panel's width, even when the screen itself is wide. */
@@ -246,14 +278,18 @@
     flex: 0 1 auto;
   }
 
-  .pp-prop-head,
+  .pp-prop {
+    grid-template-columns: 18px minmax(44px, 0.75fr) minmax(0, 1.25fr);
+    gap: 3px;
+  }
+
   .pp-prop-values {
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 2px 5px;
   }
 
   .pp-axis {
-    width: 100%;
+    min-width: 0;
     justify-content: space-between;
   }
 

@@ -212,6 +212,8 @@ export default function TimelineAe({
   const [scrollLeft, setScrollLeft] = useState(0);
   const [hideShy, setHideShy] = useState(false);
   const [graphMode, setGraphMode] = useState(false);
+  const [graphPosition, setGraphPosition] = useState({ x: 24, y: 24 });
+  const graphDrag = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null);
   const [sourceNameMode, setSourceNameMode] = useState<'source' | 'layer'>('source');
   const [showModes, setShowModes] = useState(true);
   const [visibleExtraColumns, setVisibleExtraColumns] = useState<string[]>(() => {
@@ -429,9 +431,10 @@ export default function TimelineAe({
           <button type="button" title="Motion Blur master" aria-pressed={motionBlurEnabled} onClick={onToggleMotionBlur}>◌</button>
           <button
             type="button"
-            title="Graph Editor: the curves of the selected layer"
+            title="Open Graph Canvas"
+            aria-label="Open Graph Canvas"
             aria-pressed={graphMode}
-            onClick={() => setGraphMode((value) => !value)}
+            onClick={() => setGraphMode(true)}
           >
             ⌁
           </button>
@@ -532,7 +535,7 @@ export default function TimelineAe({
         onSelectLayer={onSelectLayer}
         onOpenContextMenu={onOpenContextMenu}
         workArea={workArea}
-        graphMode={graphMode}
+        graphMode={false}
         onScrollLeft={setScrollLeft}
         onCreateLayer={onCreateLayer}
         visibleExtraColumns={visibleExtraColumns}
@@ -582,6 +585,26 @@ export default function TimelineAe({
           ))}
           <button type="button" onClick={() => setColumnMenu(null)}>Done</button>
         </div>
+      )}
+
+      {graphMode && (
+        <section className="tl-graph-window" style={{ left: graphPosition.x, top: graphPosition.y }}>
+          <header className="tl-graph-page-header" onPointerDown={(event) => {
+            if ((event.target as HTMLElement).closest('button')) return;
+            graphDrag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: graphPosition.x, top: graphPosition.y };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }} onPointerMove={(event) => {
+            const drag = graphDrag.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            setGraphPosition({ x: Math.max(0, drag.left + event.clientX - drag.x), y: Math.max(0, drag.top + event.clientY - drag.y) });
+          }} onPointerUp={(event) => {
+            if (graphDrag.current?.pointerId === event.pointerId) graphDrag.current = null;
+          }}>
+            <button type="button" onClick={() => setGraphMode(false)} aria-label="Close Graph Canvas" title="Close Graph Canvas"><X size={14} /></button>
+            <strong>Graph Canvas</strong>
+          </header>
+          <div className="tl-graph-canvas-placeholder">Graph canvas setup will be added next.</div>
+        </section>
       )}
 
       <span className="tl-a11y-count" aria-live="polite">

@@ -141,6 +141,7 @@ function PreviewOverlay({
   let rotateLine: { x1: number; y1: number; x2: number; y2: number } | null =
     null;
   let rotatePoint: { x: number; y: number } | null = null;
+  let pivotPoint: { x: number; y: number } | null = null;
   const handlePoints: Array<{
     key: string;
     x: number;
@@ -176,6 +177,7 @@ function PreviewOverlay({
     ];
 
     outline = corners.map((point) => `${point.x},${point.y}`).join(' ');
+    pivotPoint = toScreen(anchorX, anchorY);
 
     for (const [key, fractionX, fractionY] of HANDLES) {
       const point = toScreen(fractionX * layer.width, fractionY * layer.height);
@@ -244,6 +246,16 @@ function PreviewOverlay({
 
       {interactive && layer && (
         <>
+          {pivotPoint && (
+            <button
+              type="button"
+              className="preview-handle preview-handle-pivot"
+              style={{ left: pivotPoint.x, top: pivotPoint.y }}
+              data-transform-handle="anchor"
+              aria-label={`Move pivot for ${layer.name}`}
+              onPointerDown={onHandlePointerDown}
+            />
+          )}
           {handlePoints.map((handle) => (
             <button
               key={handle.key}

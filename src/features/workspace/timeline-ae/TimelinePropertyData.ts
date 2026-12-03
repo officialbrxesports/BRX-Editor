@@ -12,11 +12,6 @@ export type PropertyDefinition = {
 export function getProperties(layer: EditorLayerProperties): PropertyDefinition[] {
   return [
     {
-      label: 'Anchor Point',
-      value: `${(layer.anchorX ?? layer.width / 2).toFixed(1)} px, ${(layer.anchorY ?? layer.height / 2).toFixed(1)} px`,
-      animationNames: ['anchorX', 'anchorY'],
-    },
-    {
       label: 'Position',
       value: `${layer.x.toFixed(1)} px, ${layer.y.toFixed(1)} px`,
       animationNames: ['positionX', 'positionY'],
@@ -25,6 +20,11 @@ export function getProperties(layer: EditorLayerProperties): PropertyDefinition[
       label: 'Scale',
       value: `${(layer.scaleX ?? 100).toFixed(1)}, ${(layer.scaleY ?? 100).toFixed(1)}%`,
       animationNames: ['scaleX', 'scaleY'],
+    },
+    {
+      label: 'Pivot',
+      value: `${(layer.anchorX ?? layer.width / 2).toFixed(1)} px, ${(layer.anchorY ?? layer.height / 2).toFixed(1)} px`,
+      animationNames: ['anchorX', 'anchorY'],
     },
     {
       label: 'Rotation',

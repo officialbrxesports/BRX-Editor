@@ -61,6 +61,18 @@ interface TransformDrag {
 // Snap distance in screen pixels.
 const SNAP_DISTANCE = 6;
 
+const ANIMATED_TRANSFORM_PROPERTIES: Partial<
+  Record<keyof EditorLayerProperties, AnimatedPropertyName>
+> = {
+  x: 'positionX',
+  y: 'positionY',
+  scaleX: 'scaleX',
+  scaleY: 'scaleY',
+  rotation: 'rotation',
+  anchorX: 'anchorX',
+  anchorY: 'anchorY',
+};
+
 function quantizeTransform(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
@@ -163,7 +175,7 @@ export function usePreviewTransform({
     );
 
     const mode =
-      activeTool === 'anchor'
+      activeTool === 'anchor' || handle?.dataset.transformHandle === 'anchor'
         ? 'anchor'
         : handle?.dataset.transformHandle === 'scale'
           ? 'scale'
@@ -620,9 +632,13 @@ export function usePreviewTransform({
         const current = transformDragRef.current;
 
         if (current?.pending) {
+          const keyframeProperties = Object.keys(current.pending)
+            .map((key) => ANIMATED_TRANSFORM_PROPERTIES[key as keyof EditorLayerProperties])
+            .filter((name): name is AnimatedPropertyName => Boolean(name));
           callbacksRef.current.onLiveTransform?.(
             layer.id,
             current.pending,
+            keyframeProperties,
           );
 
           current.frame = null;
@@ -692,27 +708,9 @@ export function usePreviewTransform({
       if (cancel) {
         drag.cancelEdit?.();
       } else if (drag.pending) {
-        const keyframes: Partial<
-          Record<
-            keyof EditorLayerProperties,
-            AnimatedPropertyName
-          >
-        > = {
-          x: 'positionX',
-          y: 'positionY',
-          scaleX: 'scaleX',
-          scaleY: 'scaleY',
-          rotation: 'rotation',
-          anchorX: 'anchorX',
-          anchorY: 'anchorY',
-        };
-
         const names = Object.keys(drag.pending)
           .map(
-            (key) =>
-              keyframes[
-                key as keyof EditorLayerProperties
-              ],
+            (key) => ANIMATED_TRANSFORM_PROPERTIES[key as keyof EditorLayerProperties],
           )
           .filter(
             (name): name is AnimatedPropertyName =>

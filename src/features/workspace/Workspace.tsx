@@ -684,6 +684,16 @@ export default function Workspace({
               editor.deleteKeyframe,
             );
           }}
+          onDeleteKeyframe={(propertyName, keyframeId) => {
+            if (editor.selectedLayerId) {
+              editor.deleteKeyframe(editor.selectedLayerId, propertyName, keyframeId);
+            }
+          }}
+          onUpdateKeyframe={(propertyName, keyframeId, updates) => {
+            if (editor.selectedLayerId) {
+              editor.updateKeyframe(editor.selectedLayerId, propertyName, keyframeId, updates);
+            }
+          }}
           onResetProperty={(propertyNames) => {
             if (editor.selectedLayerId) {
               editor.resetAnimatedProperties([editor.selectedLayerId], propertyNames);
@@ -709,6 +719,9 @@ export default function Workspace({
             }
           }}
           currentTime={editor.currentTime}
+          duration={editor.duration}
+          fps={editor.fps}
+          onSeekTime={editor.seekTimeline}
           isPlaying={editor.isPlaying}
           isMuted={isMuted}
           zoom={editor.previewZoom}
