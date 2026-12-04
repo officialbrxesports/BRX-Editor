@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import type { AnimatedPropertyName, EditorLayerProperties, Keyframe, LayerAnimation } from '../../project/project.types';
 import { getProperties, type PropertyDefinition } from '../timeline-ae/TimelinePropertyData';
-import { evaluateProperty } from '../animation';
+import { evaluateProperty, frameNumber } from '../animation';
 import {
   formatRotation,
   getScaleChange,
@@ -52,6 +52,7 @@ type PropertiesPanelProps = {
   onSeekTime?: (time: number) => void;
   onResetTransform?: () => void;
   onResetProperty?: (propertyNames: AnimatedPropertyName[]) => void;
+  onOpenGraphCanvas?: (propertyName: AnimatedPropertyName) => void;
 };
 
 const ANIMATION_FIELD: Record<AnimatedPropertyName, keyof EditorLayerProperties> = {
@@ -98,10 +99,16 @@ export default function PropertiesPanel({
   onBeginEdit = () => () => {},
   onFlip,
   onDeleteKeyframe,
+  onUpdateKeyframe,
   currentTime = 0,
+  fps = 30,
+  onSeekTime,
   onResetTransform,
+  onResetProperty,
+  onOpenGraphCanvas,
 }: PropertiesPanelProps) {
   const [scaleLinked, setScaleLinked] = useState(true);
+  const [openSettingsFor, setOpenSettingsFor] = useState<string | null>(null);
   if (!selectedLayer) {
     return (
       <aside className="properties-panel">
@@ -179,7 +186,7 @@ export default function PropertiesPanel({
     const animated = isPropertyAnimated(animation, property.animationNames);
     const keyframesAtPlayhead = property.animationNames.flatMap((name) =>
       animation?.properties[name]?.keyframes
-        .filter((keyframe) => Math.abs(keyframe.time - currentTime) < 0.001)
+        .filter((keyframe) => frameNumber(keyframe.time, fps) === frameNumber(currentTime, fps))
         .map((keyframe) => ({ name, id: keyframe.id })) ?? [],
     );
     const toggleKeyframe = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -199,7 +206,7 @@ export default function PropertiesPanel({
 
     return (
       <div className="pp-prop" key={property.label}>
-        <button type="button" className="pp-property-settings" title={`${property.label} settings`} aria-label={`${property.label} settings`} disabled={locked}>
+        <button type="button" className="pp-property-settings" title={`${property.label} settings`} aria-label={`${property.label} settings`} disabled={locked} aria-expanded={openSettingsFor === property.label} onClick={() => setOpenSettingsFor((current) => current === property.label ? null : property.label)}>
           <Settings2 size={12} />
         </button>
         <span className="pp-prop-name">
@@ -308,6 +315,36 @@ export default function PropertiesPanel({
             <NumberScrubField label="Opacity" value={animated ? valueAtPlayhead('opacity') : selectedLayer.opacity} unit="%" min={0} max={100} disabled={locked} onBeginEdit={onBeginEdit} onChange={(opacity) => onLiveChange?.({ opacity }, animated ? ['opacity'] : undefined)} />
           )}
         </div>
+        {openSettingsFor === property.label && <div className="pp-property-popover">
+          <strong>{property.label} Keyframes</strong>
+          <label>Interpolation
+            <select value={animation?.properties[property.animationNames[0]]?.keyframes.find((frame) => frameNumber(frame.time, fps) === frameNumber(currentTime, fps))?.interpolation ?? 'linear'} disabled={locked || !animated} onChange={(event) => {
+              const interpolation = event.currentTarget.value as Keyframe['interpolation'];
+              onBeginEdit();
+              property.animationNames.forEach((name) => animation?.properties[name]?.keyframes.filter((frame) => frameNumber(frame.time, fps) === frameNumber(currentTime, fps)).forEach((frame) => onUpdateKeyframe?.(name, frame.id, { interpolation })));
+            }}>
+              {['linear', 'hold', 'ease-in', 'ease-out', 'ease-in-out', 'bounce', 'elastic'].map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <div className="pp-property-popover-actions">
+            <button type="button" disabled={!animated} onClick={() => {
+              const frames = property.animationNames.flatMap((name) => animation?.properties[name]?.keyframes.map((frame) => ({ name, frame })) ?? []).filter(({ frame }) => frame.time < currentTime).sort((a, b) => b.frame.time - a.frame.time);
+              if (frames[0]) onSeekTime?.(frames[0].frame.time);
+            }}>Previous</button>
+            <button type="button" disabled={!animated} onClick={() => {
+              const frames = property.animationNames.flatMap((name) => animation?.properties[name]?.keyframes.map((frame) => ({ name, frame })) ?? []).filter(({ frame }) => frame.time > currentTime).sort((a, b) => a.frame.time - b.frame.time);
+              if (frames[0]) onSeekTime?.(frames[0].frame.time);
+            }}>Next</button>
+          </div>
+          <button type="button" disabled={!animated} onClick={() => {
+            const propertyName = property.animationNames[0];
+            onOpenGraphCanvas?.(propertyName);
+            window.dispatchEvent(new CustomEvent('brx-open-graph-canvas', { detail: { layerId: selectedLayer.id, propertyName } }));
+          }}>Open in Graph Canvas</button>
+          <button type="button" className="is-danger" disabled={!animated} onClick={() => {
+            if (window.confirm(`Delete all ${property.label} keyframes?`)) onResetProperty?.(property.animationNames);
+          }}>Delete all keyframes</button>
+        </div>}
       </div>
       );
   };
