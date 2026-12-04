@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Search, Sparkles, X, Eye, EyeOff, Trash2, ChevronDown, Diamond } from 'lucide-react';
 import type { EditorLayerProperties, Keyframe } from '../../project/project.types';
+import { evaluateProperty, frameNumber, snapTimeToFrame, upsertKeyframeByFrame } from '../animation';
 import './AssetStore.css';
 
 const catalog = {
@@ -30,9 +31,10 @@ type AssetStoreProps = {
   onRemoveEffect?: (effectId: string) => void;
   onUpdateEffect?: (effectId: string, properties: Record<string, number | boolean>, propertyKeyframes?: Record<string, Keyframe[]>) => void;
   currentTime?: number;
+  fps?: number;
 };
 
-export default function AssetStore({ compact = false, selectedLayer, previewUrl, onClose, onApply, onToggleEffect, onRemoveEffect, onUpdateEffect, currentTime = 0 }: AssetStoreProps) {
+export default function AssetStore({ compact = false, selectedLayer, previewUrl, onClose, onApply, onToggleEffect, onRemoveEffect, onUpdateEffect, currentTime = 0, fps = 30 }: AssetStoreProps) {
   const [category, setCategory] = useState<Category>('Lighten');
   const [query, setQuery] = useState('');
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
@@ -48,31 +50,23 @@ export default function AssetStore({ compact = false, selectedLayer, previewUrl,
       onUpdateEffect?.(effectId, { ...effect.properties, [name]: value }, keyframes);
       return;
     }
-    const found = frames.find((frame) => Math.abs(frame.time - currentTime) < 0.0001);
-    const nextFrames = found
-      ? frames.map((frame) => frame.id === found.id ? { ...frame, value } : frame)
-      : [...frames, { id: crypto.randomUUID(), time: currentTime, value, interpolation: 'linear' as const }].sort((a, b) => a.time - b.time);
+    const nextFrames = upsertKeyframeByFrame(frames, { id: crypto.randomUUID(), time: currentTime, value, interpolation: 'linear' }, fps);
     onUpdateEffect?.(effectId, effect.properties, { ...effect.propertyKeyframes, ...keyframes, [name]: nextFrames });
   };
   const toggleNumericKeyframes = (effectId: string, name: string) => {
     const effect = selectedLayer?.effects?.find((item) => item.id === effectId);
     if (!effect) return;
     const currentFrames = effect.propertyKeyframes?.[name] ?? [];
-    const nextFrames = currentFrames.length
-      ? []
-      : [{ id: crypto.randomUUID(), time: currentTime, value: Number(effect.properties[name] ?? 0), interpolation: 'linear' as const }];
+    const atFrame = frameNumber(snapTimeToFrame(currentTime, fps), fps);
+    const hasAtPlayhead = currentFrames.some((frame) => frameNumber(frame.time, fps) === atFrame);
+    const nextFrames = hasAtPlayhead
+      ? currentFrames.filter((frame) => frameNumber(frame.time, fps) !== atFrame)
+      : upsertKeyframeByFrame(currentFrames, { id: crypto.randomUUID(), time: currentTime, value: Number(effect.properties[name] ?? 0), interpolation: 'linear' }, fps);
     onUpdateEffect?.(effectId, effect.properties, { ...effect.propertyKeyframes, [name]: nextFrames });
   };
   const evaluatedValue = (effectId: string, name: string, fallback: number) => {
     const frames = selectedLayer?.effects?.find((item) => item.id === effectId)?.propertyKeyframes?.[name] ?? [];
-    if (!frames.length) return fallback;
-    const sorted = [...frames].sort((a, b) => a.time - b.time);
-    const before = [...sorted].reverse().find((frame) => frame.time <= currentTime);
-    const after = sorted.find((frame) => frame.time >= currentTime);
-    if (!before) return after?.value ?? fallback;
-    if (!after || before.id === after.id) return before.value;
-    const progress = (currentTime - before.time) / Math.max(0.0001, after.time - before.time);
-    return before.value + (after.value - before.value) * progress;
+    return evaluateProperty(frames, currentTime, fallback, fps);
   };
 
   const beginDrag = (event: React.PointerEvent<HTMLElement>) => {

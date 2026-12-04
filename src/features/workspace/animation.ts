@@ -1,5 +1,39 @@
 import type { Keyframe } from '../project/project.types';
 
+/** Frame-grid utilities shared by transform and effect animation. */
+export function frameNumber(time: number, fps: number): number {
+  return Math.round(time * Math.max(1, fps));
+}
+
+export function snapTimeToFrame(time: number, fps: number): number {
+  const safeFps = Math.max(1, fps);
+  return frameNumber(time, safeFps) / safeFps;
+}
+
+/** Deduplicate by frame index, keeping the last keyframe encountered. */
+export function normalizeKeyframesByFrame(keyframes: Keyframe[], fps: number): Keyframe[] {
+  const byFrame = new Map<number, Keyframe>();
+  for (const keyframe of keyframes) {
+    if (!Number.isFinite(keyframe.time) || !Number.isFinite(keyframe.value)) continue;
+    const frame = frameNumber(keyframe.time, fps);
+    byFrame.set(frame, { ...keyframe, time: frame / Math.max(1, fps) });
+  }
+  return [...byFrame.entries()].sort(([a], [b]) => a - b).map(([, keyframe]) => keyframe);
+}
+
+/** Insert/update exactly one keyframe on a frame, preserving its id and easing. */
+export function upsertKeyframeByFrame(
+  keyframes: Keyframe[],
+  keyframe: Keyframe,
+  fps: number,
+): Keyframe[] {
+  const normalized = normalizeKeyframesByFrame(keyframes, fps);
+  const frame = frameNumber(keyframe.time, fps);
+  const existing = normalized.find((item) => frameNumber(item.time, fps) === frame);
+  const next = { ...existing, ...keyframe, time: frame / Math.max(1, fps), id: existing?.id ?? keyframe.id };
+  return [...normalized.filter((item) => frameNumber(item.time, fps) !== frame), next].sort((a, b) => a.time - b.time);
+}
+
 function cubicCoordinate(t: number, p1: number, p2: number): number {
   const inverse = 1 - t;
   return 3 * inverse * inverse * t * p1 + 3 * inverse * t * t * p2 + t * t * t;
@@ -58,26 +92,15 @@ export function evaluateProperty(
   keyframes: Keyframe[],
   time: number,
   fallback: number,
+  fps = 30,
 ): number {
   if (!Number.isFinite(time)) return fallback;
 
-  const sorted = keyframes
-    .filter((keyframe) =>
-      Number.isFinite(keyframe.time) && Number.isFinite(keyframe.value),
-    )
-    .sort((a, b) => a.time - b.time);
+  const sorted = normalizeKeyframesByFrame(keyframes, fps);
 
   if (sorted.length === 0) return fallback;
 
-  const normalized: Keyframe[] = [];
-  for (const keyframe of sorted) {
-    const previous = normalized[normalized.length - 1];
-    if (previous && Math.abs(previous.time - keyframe.time) < 0.000001) {
-      normalized[normalized.length - 1] = keyframe;
-    } else {
-      normalized.push(keyframe);
-    }
-  }
+  const normalized = sorted;
 
   if (time <= normalized[0].time) return normalized[0].value;
   const last = normalized[normalized.length - 1];

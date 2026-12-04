@@ -879,6 +879,7 @@ export function RightPanelStack({
                     onRemoveEffect={onRemoveEffect}
                     onUpdateEffect={onUpdateEffect}
                     currentTime={currentTime}
+                    fps={fps}
                   />
                 )}
 

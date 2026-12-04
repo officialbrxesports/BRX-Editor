@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Keyframe } from '../project/project.types';
-import { cubicBezierProgress, evaluateProperty } from './animation';
+import { cubicBezierProgress, evaluateProperty, normalizeKeyframesByFrame, upsertKeyframeByFrame } from './animation';
 
 const keyframes = (
   interpolation: Keyframe['interpolation'] = 'linear',
@@ -55,5 +55,30 @@ describe('evaluateProperty', () => {
       { id: 'end', time: 2, value: 30, interpolation: 'linear' },
     ] satisfies Keyframe[];
     expect(evaluateProperty(duplicate, 1, 0)).toBe(20);
+  });
+});
+
+describe('frame-grid keyframes', () => {
+  it('keeps one keyframe when the same frame is added twice', () => {
+    const once = upsertKeyframeByFrame([], { id: 'first', time: 2 / 30, value: 1, interpolation: 'linear' }, 30);
+    const twice = upsertKeyframeByFrame(once, { id: 'second', time: 2 / 30, value: 2, interpolation: 'linear' }, 30);
+    expect(twice).toHaveLength(1);
+    expect(twice[0]).toMatchObject({ id: 'first', value: 2, time: 2 / 30 });
+  });
+
+  it('merges distinct float times that snap to the same frame', () => {
+    const first = upsertKeyframeByFrame([], { id: 'a', time: 0.33331, value: 1, interpolation: 'linear' }, 30);
+    const merged = upsertKeyframeByFrame(first, { id: 'b', time: 0.33335, value: 7, interpolation: 'linear' }, 30);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ id: 'a', value: 7, time: 1 / 3 });
+  });
+
+  it('deduplicates saved keyframes on load, keeping the last one per frame', () => {
+    const loaded = normalizeKeyframesByFrame([
+      { id: 'old', time: 0.5, value: 2, interpolation: 'linear' },
+      { id: 'last', time: 0.50001, value: 9, interpolation: 'ease-out' },
+    ], 30);
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0]).toMatchObject({ id: 'last', value: 9, interpolation: 'ease-out' });
   });
 });

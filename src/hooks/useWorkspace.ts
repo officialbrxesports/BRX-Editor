@@ -16,7 +16,7 @@ import type {
   WorkspaceProjectItem,
 } from '../features/project/project.types';
 
-import { evaluateProperty } from '../features/workspace/animation';
+import { evaluateProperty, frameNumber, normalizeKeyframesByFrame, snapTimeToFrame, upsertKeyframeByFrame } from '../features/workspace/animation';
 
 import {
   getCompositionDuration,
@@ -680,13 +680,26 @@ function readWorkspaceStorage(
       ? data.animations
       : [];
 
+    const normalizedSavedAnimations = savedAnimations.map((saved) => {
+      const empty = createEmptyAnimation(saved.layerId);
+      const properties = { ...empty.properties };
+      for (const name of PROPERTY_NAMES) {
+        const source = saved.properties?.[name];
+        properties[name] = {
+          name,
+          keyframes: normalizeKeyframesByFrame(source?.keyframes ?? [], fps),
+        };
+      }
+      return { ...empty, ...saved, properties };
+    });
+
     const animations = [
-      ...savedAnimations,
+      ...normalizedSavedAnimations,
 
       ...allLayers
         .filter(
           (layer) =>
-            !savedAnimations.some(
+              !normalizedSavedAnimations.some(
               (animation) =>
                 animation.layerId === layer.id,
             ),
@@ -859,6 +872,7 @@ export function useWorkspace({
   const animationsRef = useRef(animations);
 
   const durationRef = useRef(duration);
+  const fpsRef = useRef(fps);
 
   const widthRef = useRef(width);
   const heightRef = useRef(height);
@@ -874,6 +888,7 @@ export function useWorkspace({
   animationsRef.current = animations;
 
   durationRef.current = duration;
+  fpsRef.current = fps;
 
   widthRef.current = width;
   heightRef.current = height;
@@ -1102,8 +1117,9 @@ export function useWorkspace({
       commitLayers(updated);
 
       if (options?.keyframeProperties?.length) {
+        const frameRate = Math.max(1, fpsRef.current);
         const time = clamp(
-          options.time ?? currentTimeRef.current,
+          Math.round((options.time ?? currentTimeRef.current) * frameRate) / frameRate,
           0,
           durationRef.current,
         );
@@ -1168,37 +1184,12 @@ export function useWorkspace({
             const currentProperty =
               properties[propertyName];
 
-            const existing =
-              currentProperty.keyframes.find(
-                (keyframe) =>
-                  Math.abs(keyframe.time - time) <
-                  0.0001,
-              );
-
-            const keyframe: Keyframe = existing
-              ? {
-                  ...existing,
-                  value,
-                }
-              : {
-                  id: createId('keyframe'),
-                  time,
-                  value,
-                  interpolation: 'linear',
-                };
-
             properties[propertyName] = {
               ...currentProperty,
-
-              keyframes: [
-                ...currentProperty.keyframes.filter(
-                  (item) =>
-                    item.id !== existing?.id,
-                ),
-
-                keyframe,
-              ].sort(
-                (a, b) => a.time - b.time,
+              keyframes: upsertKeyframeByFrame(
+                currentProperty.keyframes,
+                { id: createId('keyframe'), time, value, interpolation: 'linear' },
+                frameRate,
               ),
             };
           }
@@ -2657,7 +2648,7 @@ export function useWorkspace({
     [],
   );
 
-  const addKeyframe = useCallback(
+  const upsertKeyframe = useCallback(
     (
       layerId: string,
 
@@ -2686,11 +2677,7 @@ export function useWorkspace({
       if (!layer || layer.locked) return;
 
       const frameRate = Math.max(1, fps);
-      const safeTime = clamp(
-        Math.round(time * frameRate) / frameRate,
-        0,
-        durationRef.current,
-      );
+      const safeTime = clamp(snapTimeToFrame(time, frameRate), 0, durationRef.current);
 
       if (recordHistory) {
         pushHistory();
@@ -2710,12 +2697,8 @@ export function useWorkspace({
       const property =
         animation.properties[propertyName];
 
-      const frameIndex = Math.round(safeTime * frameRate);
-      const sameFrame = property.keyframes.filter(
-        (item) => Math.round(item.time * frameRate) === frameIndex,
-      );
       const keyframe: Keyframe = {
-        id: sameFrame[sameFrame.length - 1]?.id ?? createId('keyframe'),
+        id: createId('keyframe'),
 
         time: safeTime,
 
@@ -2724,14 +2707,7 @@ export function useWorkspace({
         interpolation,
       };
 
-      const keyframes = [
-        ...property.keyframes.filter(
-          (item) => Math.round(item.time * frameRate) !== frameIndex,
-        ),
-        keyframe,
-      ].sort(
-        (a, b) => a.time - b.time,
-      );
+      const keyframes = upsertKeyframeByFrame(property.keyframes, keyframe, frameRate);
 
       const updatedAnimation: LayerAnimation = {
         ...animation,
@@ -2765,6 +2741,8 @@ export function useWorkspace({
     [currentTime, fps, pushHistory],
   );
 
+  const addKeyframe = upsertKeyframe;
+
   const updateKeyframe = useCallback(
     (
       layerId: string,
@@ -2795,6 +2773,21 @@ export function useWorkspace({
           const property =
             animation.properties[propertyName];
 
+          const movedKeyframe = property.keyframes.find((keyframe) => keyframe.id === keyframeId);
+          if (!movedKeyframe) return animation;
+          const frameRate = Math.max(1, fpsRef.current);
+          const movedTime = updates.time === undefined
+            ? movedKeyframe.time
+            : clamp(snapTimeToFrame(updates.time, frameRate), 0, durationRef.current);
+          const targetFrame = frameNumber(movedTime, frameRate);
+          const moved = { ...movedKeyframe, ...updates, time: movedTime };
+          const keyframes = normalizeKeyframesByFrame(
+            property.keyframes
+              .filter((keyframe) => keyframe.id === keyframeId || frameNumber(keyframe.time, frameRate) !== targetFrame)
+              .map((keyframe) => keyframe.id === keyframeId ? moved : keyframe),
+            frameRate,
+          );
+
           return {
             ...animation,
 
@@ -2804,27 +2797,7 @@ export function useWorkspace({
               [propertyName]: {
                 ...property,
 
-                keyframes: property.keyframes
-                  .map((keyframe) =>
-                    keyframe.id === keyframeId
-                      ? {
-                          ...keyframe,
-                          ...updates,
-
-                          time:
-                            updates.time !== undefined
-                              ? clamp(
-                                  updates.time,
-                                  0,
-                                  durationRef.current,
-                                )
-                              : keyframe.time,
-                        }
-                      : keyframe,
-                  )
-                  .sort(
-                    (a, b) => a.time - b.time,
-                  ),
+                keyframes,
               },
             },
           };
