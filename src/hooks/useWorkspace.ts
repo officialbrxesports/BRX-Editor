@@ -2685,8 +2685,9 @@ export function useWorkspace({
 
       if (!layer || layer.locked) return;
 
+      const frameRate = Math.max(1, fps);
       const safeTime = clamp(
-        time,
+        Math.round(time * frameRate) / frameRate,
         0,
         durationRef.current,
       );
@@ -2709,8 +2710,12 @@ export function useWorkspace({
       const property =
         animation.properties[propertyName];
 
+      const frameIndex = Math.round(safeTime * frameRate);
+      const sameFrame = property.keyframes.filter(
+        (item) => Math.round(item.time * frameRate) === frameIndex,
+      );
       const keyframe: Keyframe = {
-        id: createId('keyframe'),
+        id: sameFrame[sameFrame.length - 1]?.id ?? createId('keyframe'),
 
         time: safeTime,
 
@@ -2721,11 +2726,8 @@ export function useWorkspace({
 
       const keyframes = [
         ...property.keyframes.filter(
-          (item) =>
-            Math.abs(item.time - safeTime) >
-            0.0001,
+          (item) => Math.round(item.time * frameRate) !== frameIndex,
         ),
-
         keyframe,
       ].sort(
         (a, b) => a.time - b.time,
@@ -2760,7 +2762,7 @@ export function useWorkspace({
 
       setSaveStatus('Unsaved changes');
     },
-    [currentTime, pushHistory],
+    [currentTime, fps, pushHistory],
   );
 
   const updateKeyframe = useCallback(
@@ -2774,7 +2776,7 @@ export function useWorkspace({
       updates: Partial<
         Pick<
           Keyframe,
-          'time' | 'value' | 'interpolation'
+          'time' | 'value' | 'interpolation' | 'easing'
         >
       >,
 

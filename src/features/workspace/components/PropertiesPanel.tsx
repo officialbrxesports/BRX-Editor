@@ -19,6 +19,7 @@ import {
   formatRotation,
   getScaleChange,
   isPropertyAnimated,
+  setPivot,
 } from '../transformProperties';
 import NumberScrubField from './NumberScrubField';
 import './PropertiesExtras.css';
@@ -43,7 +44,7 @@ type PropertiesPanelProps = {
   onUpdateKeyframe?: (
     propertyName: AnimatedPropertyName,
     keyframeId: string,
-    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation'>>,
+    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation' | 'easing'>>,
   ) => void;
   currentTime?: number;
   duration?: number;
@@ -181,7 +182,8 @@ export default function PropertiesPanel({
         .filter((keyframe) => Math.abs(keyframe.time - currentTime) < 0.001)
         .map((keyframe) => ({ name, id: keyframe.id })) ?? [],
     );
-    const toggleKeyframe = () => {
+    const toggleKeyframe = (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (event.detail > 1) return;
       if (keyframesAtPlayhead.length > 0) {
         onBeginEdit();
         keyframesAtPlayhead.forEach(({ name, id }) => onDeleteKeyframe?.(name, id));
@@ -211,11 +213,25 @@ export default function PropertiesPanel({
             <>
               <span className="pp-axis">
                 <span>X</span>
-                <NumberScrubField label="Pivot X" value={animated ? valueAtPlayhead('anchorX') : selectedLayer.anchorX ?? selectedLayer.width / 2} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(anchorX) => onLiveChange?.({ anchorX }, animated ? ['anchorX'] : undefined)} />
+                <NumberScrubField label="Pivot X" value={animated ? valueAtPlayhead('anchorX') : selectedLayer.anchorX ?? selectedLayer.width / 2} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(anchorX) => {
+                  const atPlayhead = animated ? { ...selectedLayer, anchorX: valueAtPlayhead('anchorX'), anchorY: valueAtPlayhead('anchorY'), x: valueAtPlayhead('positionX'), y: valueAtPlayhead('positionY') } : selectedLayer;
+                  const names: AnimatedPropertyName[] = [];
+                  if (animation?.properties.anchorX.keyframes.length) names.push('anchorX');
+                  if (animation?.properties.positionX.keyframes.length) names.push('positionX');
+                  if (animation?.properties.positionY.keyframes.length) names.push('positionY');
+                  onLiveChange?.(setPivot(atPlayhead, anchorX, atPlayhead.anchorY ?? atPlayhead.height / 2), names);
+                }} />
               </span>
               <span className="pp-axis">
                 <span>Y</span>
-                <NumberScrubField label="Pivot Y" value={animated ? valueAtPlayhead('anchorY') : selectedLayer.anchorY ?? selectedLayer.height / 2} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(anchorY) => onLiveChange?.({ anchorY }, animated ? ['anchorY'] : undefined)} />
+                <NumberScrubField label="Pivot Y" value={animated ? valueAtPlayhead('anchorY') : selectedLayer.anchorY ?? selectedLayer.height / 2} unit="px" disabled={locked} onBeginEdit={onBeginEdit} onChange={(anchorY) => {
+                  const atPlayhead = animated ? { ...selectedLayer, anchorX: valueAtPlayhead('anchorX'), anchorY: valueAtPlayhead('anchorY'), x: valueAtPlayhead('positionX'), y: valueAtPlayhead('positionY') } : selectedLayer;
+                  const names: AnimatedPropertyName[] = [];
+                  if (animation?.properties.anchorY.keyframes.length) names.push('anchorY');
+                  if (animation?.properties.positionX.keyframes.length) names.push('positionX');
+                  if (animation?.properties.positionY.keyframes.length) names.push('positionY');
+                  onLiveChange?.(setPivot(atPlayhead, atPlayhead.anchorX ?? atPlayhead.width / 2, anchorY), names);
+                }} />
               </span>
             </>
           )}

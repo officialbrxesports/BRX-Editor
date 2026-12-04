@@ -148,6 +148,26 @@
   margin: 2px 0 6px;
 }
 
+.pp-assets-section { padding: 6px 8px; }
+.pp-assets-toggle { width: 100%; display: flex; align-items: center; gap: 7px; padding: 6px 4px; color: #d7dce4; text-align: left; border: 0; background: transparent; cursor: pointer; }
+.pp-assets-toggle:hover { background: #ffffff0a; }
+.pp-assets-count { min-width: 18px; padding: 1px 5px; border-radius: 9px; color: #b8c6ff; background: #334066; text-align: center; font-size: 10px; }
+.pp-assets-chevron { margin-left: auto; color: #9ca3af; font-size: 16px; }
+.pp-assets-list { display: grid; gap: 3px; padding: 2px 0 2px 21px; }
+.pp-assets-empty { padding: 6px; color: #8e96a2; font-size: 10px; line-height: 1.4; }
+.pp-asset-row { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 3px; background: #ffffff08; }
+.pp-asset-row.is-disabled .pp-asset-name { opacity: .55; }
+.pp-asset-name { flex: 1; min-width: 0; overflow: hidden; color: #cbd2df; text-overflow: ellipsis; white-space: nowrap; }
+.pp-asset-row > .pp-asset-name { display: flex; align-items: center; gap: 4px; padding: 3px; text-align: left; border: 0; background: transparent; cursor: pointer; }
+.pp-asset-name svg { transition: transform .15s ease; }
+.pp-asset-name svg.collapsed { transform: rotate(-90deg); }
+.pp-asset-settings { flex: 0 0 100%; display: grid; gap: 4px; padding: 5px 3px 2px; color: #aab2bf; font-size: 10px; }
+.pp-asset-setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pp-asset-setting input[type="number"] { width: 76px; padding: 3px 5px; color: #62a8ff; border: 1px solid #3a424d; border-radius: 3px; background: #11161c; text-align: right; }
+.pp-asset-setting input[type="checkbox"] { accent-color: #4389e9; }
+.pp-asset-action { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; color: #9ca8bb; border: 0; border-radius: 3px; background: transparent; cursor: pointer; }
+.pp-asset-action:hover:not(:disabled) { color: #fff; background: #ffffff18; }
+
 .pp-prop-label {
   min-width: 0;
   color: #aaa;

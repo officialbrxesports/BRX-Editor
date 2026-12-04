@@ -12,6 +12,7 @@ import {
   getScaleChange,
   getStopwatchArm,
   isPropertyAnimated,
+  setPivot,
 } from './transformProperties';
 
 const layer: EditorLayerProperties = {
@@ -89,6 +90,25 @@ describe('getStopwatchArm', () => {
       updates: {},
       keyframeProperties: [],
     });
+  });
+});
+
+describe('setPivot', () => {
+  it.each([
+    { rotation: 0, scaleX: 100, scaleY: 100 },
+    { rotation: 37, scaleX: 180, scaleY: 65 },
+  ])('keeps rendered corners stationary at rotation $rotation', (transform) => {
+    const source = { ...layer, anchorX: 210, anchorY: 90, ...transform };
+    const updated = setPivot(source, 330, 145);
+    const angle = source.rotation * Math.PI / 180;
+    const corner = { x: 80, y: 30 };
+    const rendered = (item: EditorLayerProperties) => {
+      const dx = (corner.x - (item.anchorX ?? item.width / 2)) * ((item.scaleX ?? 100) / 100);
+      const dy = (corner.y - (item.anchorY ?? item.height / 2)) * ((item.scaleY ?? 100) / 100);
+      return { x: item.x + dx * Math.cos(angle) - dy * Math.sin(angle), y: item.y + dx * Math.sin(angle) + dy * Math.cos(angle) };
+    };
+    expect(rendered({ ...source, ...updated }).x).toBeCloseTo(rendered(source).x, 6);
+    expect(rendered({ ...source, ...updated }).y).toBeCloseTo(rendered(source).y, 6);
   });
 });
 

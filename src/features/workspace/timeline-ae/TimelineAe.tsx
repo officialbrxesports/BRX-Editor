@@ -28,12 +28,15 @@ import type {
   AnimatedPropertyName,
   EditorLayerProperties,
   Keyframe,
+  KeyframeInterpolation,
   LayerAnimation,
 } from '../../project/project.types';
 import TimelineRows from './TimelineRows';
 import type { MenuRequest } from '../WorkspaceMenus';
 import RenderTimeLabel from '../components/RenderTimeLabel';
 import TimelineRuler from './TimelineRuler';
+import GraphEditor from './GraphEditor';
+import type { GraphKeyframeTarget } from './GraphEditor';
 import './timeline-ae.css';
 import './timeline-ae-footer.css';
 import './timeline-ae-layers.css';
@@ -69,7 +72,7 @@ type TimelineAeProps = {
     layerId: string,
     propertyName: AnimatedPropertyName,
     keyframeId: string,
-    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation'>>,
+    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation' | 'easing'>>,
     recordHistory?: boolean,
   ) => void;
   onDeleteKeyframe: (
@@ -125,6 +128,24 @@ const optionalColumns = [
   { key: 'keys', label: 'Keys', width: '42px' },
   { key: 'comments', label: 'Comments', width: '100px' },
 ] as const;
+
+const graphCurvePresets: Array<{ label: string; value: KeyframeInterpolation; easing?: Keyframe['easing'] }> = [
+  { label: 'Linear', value: 'linear', easing: { x1: 0, y1: 0, x2: 1, y2: 1 } },
+  { label: 'Hold', value: 'hold' },
+  { label: 'Ease In', value: 'ease-in', easing: { x1: 0.42, y1: 0, x2: 1, y2: 1 } },
+  { label: 'Ease Out', value: 'ease-out', easing: { x1: 0, y1: 0, x2: 0.58, y2: 1 } },
+  { label: 'Ease In Out', value: 'ease-in-out', easing: { x1: 0.42, y1: 0, x2: 0.58, y2: 1 } },
+  { label: 'Sharp Ease Out', value: 'linear', easing: { x1: 0, y1: 0, x2: 0.15, y2: 1 } },
+  { label: 'Sharp Ease In', value: 'linear', easing: { x1: 0.85, y1: 0, x2: 1, y2: 1 } },
+  { label: 'S Curve', value: 'linear', easing: { x1: 0.65, y1: 0, x2: 0.35, y2: 1 } },
+  { label: 'Soft Start', value: 'linear', easing: { x1: 0.25, y1: 0.1, x2: 0.25, y2: 1 } },
+  { label: 'Soft Finish', value: 'linear', easing: { x1: 0.4, y1: 0, x2: 0.75, y2: 0.9 } },
+  { label: 'Bounce', value: 'bounce' },
+  { label: 'Elastic', value: 'elastic' },
+  { label: 'Quick Start', value: 'linear', easing: { x1: 0.7, y1: 0.1, x2: 0.9, y2: 0.8 } },
+  { label: 'Slow Start', value: 'linear', easing: { x1: 0.1, y1: 0.2, x2: 0.3, y2: 1 } },
+  { label: 'Smooth S', value: 'linear', easing: { x1: 0.5, y1: 0, x2: 0.5, y2: 1 } },
+];
 
 type ColumnResize = {
   pointerId: number;
@@ -213,6 +234,11 @@ export default function TimelineAe({
   const [hideShy, setHideShy] = useState(false);
   const [graphMode, setGraphMode] = useState(false);
   const [graphPosition, setGraphPosition] = useState({ x: 24, y: 24 });
+  const [graphSelection, setGraphSelection] = useState<GraphKeyframeTarget[]>([]);
+  const [graphView, setGraphView] = useState<'canvas' | 'presets' | 'edit'>('canvas');
+  const [graphEdit, setGraphEdit] = useState({ time: '', value: '', interpolation: 'linear' as KeyframeInterpolation, easing: { x1: 0.42, y1: 0, x2: 0.58, y2: 1 } });
+  const [graphSize, setGraphSize] = useState({ width: 480, height: 270 });
+  const graphCanvasRef = useRef<HTMLDivElement>(null);
   const graphDrag = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null);
   const [sourceNameMode, setSourceNameMode] = useState<'source' | 'layer'>('source');
   const [showModes, setShowModes] = useState(true);
@@ -229,6 +255,20 @@ export default function TimelineAe({
       return [];
     }
   });
+
+  useEffect(() => {
+    const canvas = graphCanvasRef.current;
+    if (!graphMode || !canvas || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const rect = entry.contentRect;
+      setGraphSize({
+        width: Math.max(240, Math.floor(rect.width)),
+        height: Math.max(180, Math.floor(rect.height)),
+      });
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [graphMode]);
   const [columnMenu, setColumnMenu] = useState<{ x: number; y: number } | null>(null);
   const columnStorageKey = `brx-editor-timeline-columns-${projectId}`;
   const [columnWidths, setColumnWidths] = useState<number[] | null>(() => {
@@ -253,6 +293,17 @@ export default function TimelineAe({
   const columnResizeRef = useRef<ColumnResize | null>(null);
   const safeDuration = Math.max(1, duration);
   const pixelsPerSecond = 60 * (zoom / 100);
+  const graphAnimation = animations.find((item) => item.layerId === selectedLayerId);
+  const graphTarget = graphSelection[0];
+  const graphKeyframe = graphTarget && graphTarget.layerId === selectedLayerId
+    ? graphAnimation?.properties[graphTarget.propertyName]?.keyframes.find((item) => item.id === graphTarget.keyframeId)
+    : undefined;
+  const applyGraphKeyframeEdit = (updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation' | 'easing'>>) => {
+    const targets = graphSelection.length ? graphSelection : graphTarget ? [graphTarget] : [];
+    if (!graphKeyframe || targets.length === 0) return;
+    onBeginLayerEdit();
+    targets.forEach((target) => onUpdateKeyframe(target.layerId, target.propertyName, target.keyframeId, updates, false));
+  };
   const timelineWidth = Math.max(900, safeDuration * pixelsPerSecond);
   const panelStyle = {
     '--tl-timeline-width': `${timelineWidth}px`,
@@ -603,7 +654,78 @@ export default function TimelineAe({
             <button type="button" onClick={() => setGraphMode(false)} aria-label="Close Graph Canvas" title="Close Graph Canvas"><X size={14} /></button>
             <strong>Graph Canvas</strong>
           </header>
-          <div className="tl-graph-canvas-placeholder">Graph canvas setup will be added next.</div>
+          <div className="tl-graph-body">
+            <nav className="tl-graph-tools" aria-label="Graph tools">
+              <button type="button" className={graphView === 'canvas' ? 'is-active' : ''} onClick={() => setGraphView('canvas')}>Canvas Settings</button>
+              <button type="button" className={graphView === 'presets' ? 'is-active' : ''} onClick={() => setGraphView('presets')}>Presets</button>
+              <button type="button" className={graphView === 'edit' ? 'is-active' : ''} disabled={!graphKeyframe} onClick={() => {
+                if (graphKeyframe) setGraphEdit({ time: String(graphKeyframe.time), value: String(graphKeyframe.value), interpolation: graphKeyframe.interpolation, easing: graphKeyframe.easing ?? { x1: 0.42, y1: 0, x2: 0.58, y2: 1 } });
+                setGraphView('edit');
+              }}>Edit</button>
+            </nav>
+            {graphView === 'canvas' ? (
+              <div className="tl-graph-canvas" ref={graphCanvasRef}>
+                <GraphEditor
+                  layer={layers.find((item) => item.id === selectedLayerId) ?? null}
+                  animation={graphAnimation}
+                  pixelsPerSecond={pixelsPerSecond}
+                  duration={safeDuration}
+                  fps={fps}
+                  currentTime={currentTime}
+                  viewportWidth={graphSize.width}
+                  height={graphSize.height}
+                  selected={graphSelection}
+                  onSelect={(targets) => {
+                    setGraphSelection(targets);
+                    const target = targets[0];
+                    const keyframe = target?.layerId === selectedLayerId
+                      ? animations.find((item) => item.layerId === target.layerId)?.properties[target.propertyName]?.keyframes.find((item) => item.id === target.keyframeId)
+                      : undefined;
+                    if (keyframe) setGraphEdit({ time: String(keyframe.time), value: String(keyframe.value), interpolation: keyframe.interpolation, easing: keyframe.easing ?? { x1: 0.42, y1: 0, x2: 0.58, y2: 1 } });
+                  }}
+                  onBeginEdit={() => { onBeginLayerEdit(); }}
+                  onUpdateKeyframe={onUpdateKeyframe}
+                />
+              </div>
+            ) : graphView === 'presets' ? (
+              <div className="tl-graph-presets">
+                <strong>Curve Presets</strong>
+                <div className="tl-graph-preset-grid">
+                  {graphCurvePresets.map((preset) => (
+                    <button type="button" key={preset.value} disabled={!graphKeyframe} onClick={() => {
+                      applyGraphKeyframeEdit({ interpolation: preset.value, easing: preset.easing });
+                      setGraphView('canvas');
+                    }}>
+                      <span className={`tl-preset-curve curve-${preset.value.replaceAll('-', '_')}`} />
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                {!graphKeyframe && <small>Canvas mein pehle keyframe select karein.</small>}
+              </div>
+            ) : (
+              <div className="tl-graph-edit-form">
+                <strong>{graphKeyframe ? `Edit ${graphTarget?.propertyName} keyframe` : 'Select a keyframe on Canvas'}</strong>
+                {graphKeyframe && <>
+                  <label>Time (s)<input type="number" step={1 / Math.max(1, fps)} value={graphEdit.time} onChange={(event) => setGraphEdit((value) => ({ ...value, time: event.target.value }))} /></label>
+                  <label>Value<input type="number" step="any" value={graphEdit.value} onChange={(event) => setGraphEdit((value) => ({ ...value, value: event.target.value }))} /></label>
+                  <label>Curve<select value={graphEdit.interpolation} onChange={(event) => setGraphEdit((value) => ({ ...value, interpolation: event.target.value as KeyframeInterpolation }))}>
+                    {graphCurvePresets.map((preset) => <option key={preset.value} value={preset.value}>{preset.label}</option>)}
+                  </select></label>
+                  <div className="tl-graph-bezier-fields">
+                    {(['x1', 'y1', 'x2', 'y2'] as const).map((key) => (
+                      <label key={key}>{key.toUpperCase()}<input type="number" step="0.01" value={graphEdit.easing[key]} onChange={(event) => setGraphEdit((value) => ({ ...value, easing: { ...value.easing, [key]: Number(event.target.value) } }))} /></label>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!Number.isFinite(Number(graphEdit.time)) || !Number.isFinite(Number(graphEdit.value)) || Number(graphEdit.time) < 0 || Number(graphEdit.time) > safeDuration}
+                    onClick={() => applyGraphKeyframeEdit({ time: Number(graphEdit.time), value: Number(graphEdit.value), interpolation: graphEdit.interpolation, easing: graphEdit.easing })}
+                  >Apply</button>
+                </>}
+              </div>
+            )}
+          </div>
         </section>
       )}
 

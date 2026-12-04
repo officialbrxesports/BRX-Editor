@@ -180,6 +180,7 @@ export type Keyframe = {
   time: number;
   value: number;
   interpolation: KeyframeInterpolation;
+  easing?: { x1: number; y1: number; x2: number; y2: number };
 };
 
 export type AnimatedProperty = {
@@ -222,6 +223,7 @@ export type LayerEffect = {
   name: string;
   enabled: boolean;
   properties: Record<string, number | boolean>;
+  propertyKeyframes?: Record<string, Keyframe[]>;
 };
 
 export type LayerMask = {

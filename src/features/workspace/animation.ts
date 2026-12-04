@@ -1,5 +1,40 @@
 import type { Keyframe } from '../project/project.types';
 
+function cubicCoordinate(t: number, p1: number, p2: number): number {
+  const inverse = 1 - t;
+  return 3 * inverse * inverse * t * p1 + 3 * inverse * t * t * p2 + t * t * t;
+}
+
+/** Solve cubic-bezier x(t)=progress, then return y(t), with a bisection fallback. */
+export function cubicBezierProgress(
+  progress: number,
+  easing: { x1: number; y1: number; x2: number; y2: number },
+): number {
+  const x = Math.max(0, Math.min(1, progress));
+  const { x1, y1, x2, y2 } = easing;
+  let t = x;
+  for (let i = 0; i < 8; i += 1) {
+    const error = cubicCoordinate(t, x1, x2) - x;
+    const inverse = 1 - t;
+    const derivative = 3 * inverse * inverse * x1 + 6 * inverse * t * (x2 - x1) + 3 * t * t * (1 - x2);
+    if (Math.abs(error) < 1e-7) return cubicCoordinate(t, y1, y2);
+    if (Math.abs(derivative) < 1e-7) break;
+    const next = t - error / derivative;
+    if (next < 0 || next > 1) break;
+    t = next;
+  }
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 30; i += 1) {
+    t = (low + high) / 2;
+    const solvedX = cubicCoordinate(t, x1, x2);
+    if (Math.abs(solvedX - x) < 1e-7) break;
+    if (solvedX < x) low = t;
+    else high = t;
+  }
+  return cubicCoordinate(t, y1, y2);
+}
+
 // "Bounce" and "Elastic" settle on the next keyframe like an ease-out.
 function easeOutBounce(x: number): number {
   const n1 = 7.5625;
@@ -58,7 +93,9 @@ export function evaluateProperty(
 
     const rawProgress = Math.max(0, Math.min(1, (time - from.time) / duration));
     let progress = rawProgress;
-    switch (from.interpolation) {
+    if (from.easing) {
+      progress = cubicBezierProgress(rawProgress, from.easing);
+    } else switch (from.interpolation) {
       case 'ease-in':
         progress = rawProgress * rawProgress;
         break;

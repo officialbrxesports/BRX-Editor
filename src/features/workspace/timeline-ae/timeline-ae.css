@@ -300,6 +300,135 @@
   box-shadow: 0 8px 28px rgb(0 0 0 / 55%);
 }
 
+.tl-graph-canvas {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: #151515;
+}
+
+.tl-graph-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tl-graph-tools {
+  display: flex;
+  flex: 0 0 76px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 6px;
+  border-right: 1px solid #393b40;
+  background: #202124;
+}
+
+.tl-graph-tools button,
+.tl-graph-edit-form > button {
+  min-height: 30px;
+  border: 1px solid #41434a;
+  border-radius: 4px;
+  background: #2b2d31;
+  color: #ddd;
+  cursor: pointer;
+  font: 11px "Segoe UI", sans-serif;
+}
+
+.tl-graph-tools button.is-active,
+.tl-graph-edit-form > button {
+  border-color: #7544e8;
+  background: #6635dc;
+  color: #fff;
+}
+
+.tl-graph-tools button:disabled,
+.tl-graph-preset-grid button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tl-graph-canvas,
+.tl-graph-presets,
+.tl-graph-edit-form {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tl-graph-presets,
+.tl-graph-edit-form {
+  overflow: auto;
+  padding: 12px;
+  color: #eee;
+  font: 12px "Segoe UI", sans-serif;
+}
+
+.tl-graph-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.tl-graph-preset-grid button {
+  display: grid;
+  min-height: 76px;
+  place-items: center;
+  gap: 4px;
+  border: 1px solid #41434a;
+  border-radius: 5px;
+  background: #242529;
+  color: #ddd;
+  cursor: pointer;
+  font: 11px "Segoe UI", sans-serif;
+}
+
+.tl-preset-curve {
+  width: 48px;
+  height: 34px;
+  border-left: 1px solid #666;
+  border-bottom: 1px solid #666;
+  background: linear-gradient(140deg, transparent 47%, #8c5bff 49%, #8c5bff 53%, transparent 55%);
+}
+
+.tl-preset-curve.curve-ease_in { background: linear-gradient(165deg, transparent 48%, #8c5bff 50%, #8c5bff 54%, transparent 56%); }
+.tl-preset-curve.curve-ease_out { background: linear-gradient(120deg, transparent 46%, #8c5bff 49%, #8c5bff 53%, transparent 56%); }
+.tl-preset-curve.curve-ease_in_out { background: linear-gradient(135deg, transparent 43%, #8c5bff 47%, #8c5bff 53%, transparent 57%); }
+.tl-preset-curve.curve-hold { background: linear-gradient(to top, #8c5bff 0 3px, transparent 3px 55%, #8c5bff 55% 60%, transparent 60%); }
+.tl-preset-curve.curve-bounce { background: linear-gradient(135deg, transparent 42%, #8c5bff 46%, #8c5bff 50%, transparent 54%), linear-gradient(165deg, transparent 57%, #8c5bff 61%, #8c5bff 65%, transparent 69%); }
+.tl-preset-curve.curve-elastic { background: linear-gradient(135deg, transparent 38%, #8c5bff 42%, #8c5bff 46%, transparent 50%), linear-gradient(165deg, transparent 55%, #8c5bff 59%, #8c5bff 63%, transparent 67%); }
+
+.tl-graph-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tl-graph-edit-form label {
+  display: grid;
+  gap: 4px;
+  color: #bfc2c8;
+}
+
+.tl-graph-bezier-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tl-graph-edit-form input,
+.tl-graph-edit-form select {
+  min-height: 30px;
+  padding: 4px 7px;
+  border: 1px solid #46484f;
+  border-radius: 4px;
+  background: #18191c;
+  color: #f2f2f2;
+}
+
 .tl-graph-page-header {
   display: flex;
   align-items: center;

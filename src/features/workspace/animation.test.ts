@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Keyframe } from '../project/project.types';
-import { evaluateProperty } from './animation';
+import { cubicBezierProgress, evaluateProperty } from './animation';
 
 const keyframes = (
   interpolation: Keyframe['interpolation'] = 'linear',
@@ -11,6 +11,18 @@ const keyframes = (
 ];
 
 describe('evaluateProperty', () => {
+  it('supports cubic bezier easing, linear curves, and y overshoot', () => {
+    expect(cubicBezierProgress(0.35, { x1: 0, y1: 0, x2: 1, y2: 1 })).toBeCloseTo(0.35, 6);
+    expect(cubicBezierProgress(0.5, { x1: 0.42, y1: 0, x2: 0.58, y2: 1 })).toBeCloseTo(0.5, 5);
+    expect(cubicBezierProgress(0.5, { x1: 0, y1: 2, x2: 1, y2: 2 })).toBeGreaterThan(1);
+  });
+
+  it('prefers easing data on a keyframe while retaining hold behavior', () => {
+    const curved = keyframes();
+    curved[0].easing = { x1: 0, y1: 0, x2: 0.1, y2: 1 };
+    expect(evaluateProperty(curved, 0.5, 0)).toBeGreaterThan(15);
+    expect(evaluateProperty(keyframes('hold'), 1, 0)).toBe(10);
+  });
   it('uses the fallback for invalid time or no keyframes', () => {
     expect(evaluateProperty([], 1, 7)).toBe(7);
     expect(evaluateProperty(keyframes(), Number.NaN, 7)).toBe(7);

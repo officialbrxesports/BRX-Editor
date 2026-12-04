@@ -20,6 +20,26 @@ export type ScaleChange = {
   keyframeProperties: AnimatedPropertyName[] | undefined;
 };
 
+/** Keep rendered pixels fixed while moving the layer's local pivot. */
+export function setPivot(
+  layer: EditorLayerProperties,
+  anchorX: number,
+  anchorY: number,
+): Partial<EditorLayerProperties> {
+  const oldX = layer.anchorX ?? layer.width / 2;
+  const oldY = layer.anchorY ?? layer.height / 2;
+  const dx = (anchorX - oldX) * ((layer.scaleX ?? 100) / 100);
+  const dy = (anchorY - oldY) * ((layer.scaleY ?? 100) / 100);
+  const radians = (layer.rotation * Math.PI) / 180;
+
+  return {
+    anchorX,
+    anchorY,
+    x: layer.x + dx * Math.cos(radians) - dy * Math.sin(radians),
+    y: layer.y + dx * Math.sin(radians) + dy * Math.cos(radians),
+  };
+}
+
 type DeleteKeyframe = (
   layerId: string,
   propertyName: AnimatedPropertyName,

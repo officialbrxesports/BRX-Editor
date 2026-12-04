@@ -36,7 +36,7 @@ type GraphEditorProps = {
     layerId: string,
     propertyName: AnimatedPropertyName,
     keyframeId: string,
-    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation'>>,
+    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation' | 'easing'>>,
     recordHistory?: boolean,
   ) => void;
 };

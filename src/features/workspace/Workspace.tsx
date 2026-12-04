@@ -64,6 +64,7 @@ export default function Workspace({
   const [compactViewport, setCompactViewport] = useState(() => window.innerWidth <= 680);
   const [timelineMaximized, setTimelineMaximized] = useState(false);
   const [snapping, setSnapping] = useState(true);
+  const [assetStoreRequested, setAssetStoreRequested] = useState(false);
   const [frameBlendingEnabled, setFrameBlendingEnabled] = useState(false);
   const [motionBlurEnabled, setMotionBlurEnabled] = useState(false);
   const [filePickerAccept, setFilePickerAccept] = useState(MEDIA_ACCEPT);
@@ -553,6 +554,8 @@ export default function Workspace({
         onToolChange={handleToolChange}
         snapping={snapping}
         onSnappingChange={setSnapping}
+        hasSelectedLayer={Boolean(editor.selectedLayerId)}
+        onOpenAssetStore={() => setAssetStoreRequested(true)}
         onImportMedia={(kind) => {
           const accept = kind === 'image'
             ? '.png,.jpg,.jpeg,.webp,.gif,.svg'
@@ -673,6 +676,21 @@ export default function Workspace({
         />
         <RightPanelStack
           selectedLayer={editor.selectedLayer}
+          requestOpenAssetStore={assetStoreRequested}
+          onAssetStoreRequestHandled={() => setAssetStoreRequested(false)}
+          assetPreviewUrl={editor.selectedLayer?.sourceId ? mediaUrls[editor.selectedLayer.sourceId] : undefined}
+          onApplyEffect={(name) => {
+            const layer = editor.selectedLayer;
+            if (!layer || layer.locked) return;
+            const properties: Record<string, number | boolean> = name === 'Glow'
+              ? { Scattering: 7, Threshold: 0.3, Intensity: 1, 'Preserve Alpha': true }
+              : name === 'Light Streak'
+                ? { Threshold: 0.15, Intensity: 0.78, Blur: 0.31, Stretch: 0.93 }
+                : name === 'Glow Scan'
+                  ? { Threshold: 0.1, Radius: 1.17, Scattering: 7.94, Intensity: 0.1 }
+                  : { Amount: 1, Intensity: 1 };
+            editor.updateSelectedLayer({ effects: [...(layer.effects ?? []), { id: crypto.randomUUID(), name, enabled: true, properties }] });
+          }}
           animation={editor.animations.find((item) => item.layerId === editor.selectedLayerId)}
           onDeleteKeyframes={(propertyNames) => {
             if (!editor.selectedLayerId) return;
@@ -701,6 +719,21 @@ export default function Workspace({
           }}
           onResetTransform={() => {
             if (editor.selectedLayerId) editor.resetTransform([editor.selectedLayerId]);
+          }}
+          onToggleEffect={(effectId) => {
+            const layer = editor.selectedLayer;
+            if (!layer || layer.locked) return;
+            editor.updateSelectedLayer({ effects: (layer.effects ?? []).map((effect) => effect.id === effectId ? { ...effect, enabled: !effect.enabled } : effect) });
+          }}
+          onRemoveEffect={(effectId) => {
+            const layer = editor.selectedLayer;
+            if (!layer || layer.locked) return;
+            editor.updateSelectedLayer({ effects: (layer.effects ?? []).filter((effect) => effect.id !== effectId) });
+          }}
+          onUpdateEffect={(effectId, properties, propertyKeyframes) => {
+            const layer = editor.selectedLayer;
+            if (!layer || layer.locked) return;
+            editor.updateSelectedLayer({ effects: (layer.effects ?? []).map((effect) => effect.id === effectId ? { ...effect, properties, propertyKeyframes: propertyKeyframes ?? effect.propertyKeyframes } : effect) });
           }}
           onChange={editor.updateSelectedLayer}
           onLiveChange={(updates, keyframeProperties) => {

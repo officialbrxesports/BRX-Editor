@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 
 import {
@@ -20,6 +20,7 @@ import {
   RotateCw,
   Search,
   Shapes,
+  Sparkles,
   Type,
   Video,
   Eraser,
@@ -35,6 +36,7 @@ import type {
 } from '../../project/project.types';
 
 import PropertiesPanel from './PropertiesPanel';
+import AssetStore from './AssetStore';
 import MaterialIcon from './MaterialIcon';
 import InfoReadout from './InfoReadout';
 
@@ -322,6 +324,8 @@ type ToolsBarProps = {
   onImportMedia: (kind: 'image' | 'video') => void;
   snapping: boolean;
   onSnappingChange: (enabled: boolean) => void;
+  hasSelectedLayer: boolean;
+  onOpenAssetStore: () => void;
 };
 
 export function AeToolsBar({
@@ -330,6 +334,8 @@ export function AeToolsBar({
   onImportMedia,
   snapping,
   onSnappingChange,
+  hasSelectedLayer,
+  onOpenAssetStore,
 }: ToolsBarProps) {
   const [workspace, setWorkspace] = useState('Default');
 
@@ -414,6 +420,10 @@ export function AeToolsBar({
         >
           <Eraser />
         </button>
+
+        {hasSelectedLayer && <button type="button" className="ae-tool-button" title="Asset Store" aria-label="Open Asset Store" onClick={onOpenAssetStore}>
+          <Sparkles />
+        </button>}
 
         <label className="ae-snapping">
           <input
@@ -672,6 +682,8 @@ export function ProjectPanel({
 
 type RightPanelStackProps = {
   selectedLayer: EditorLayerProperties | null;
+  requestOpenAssetStore?: boolean;
+  onAssetStoreRequestHandled?: () => void;
   onChange: (updates: Partial<EditorLayerProperties>) => void;
   onLiveChange: (
     updates: Partial<EditorLayerProperties>,
@@ -685,10 +697,15 @@ type RightPanelStackProps = {
   onUpdateKeyframe?: (
     propertyName: AnimatedPropertyName,
     keyframeId: string,
-    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation'>>,
+    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation' | 'easing'>>,
   ) => void;
   onResetProperty?: (propertyNames: AnimatedPropertyName[]) => void;
   onResetTransform?: () => void;
+  onToggleEffect?: (effectId: string) => void;
+  onRemoveEffect?: (effectId: string) => void;
+  onUpdateEffect?: (effectId: string, properties: Record<string, number | boolean>, propertyKeyframes?: Record<string, import('../../project/project.types').Keyframe[]>) => void;
+  onApplyEffect?: (name: string) => void;
+  assetPreviewUrl?: string;
   currentTime: number;
   duration: number;
   fps: number;
@@ -704,6 +721,8 @@ type RightPanelStackProps = {
 
 export function RightPanelStack({
   selectedLayer,
+  requestOpenAssetStore = false,
+  onAssetStoreRequestHandled,
   onChange,
   onLiveChange,
   onBeginEdit,
@@ -714,6 +733,11 @@ export function RightPanelStack({
   onUpdateKeyframe,
   onResetProperty,
   onResetTransform,
+  onToggleEffect,
+  onRemoveEffect,
+  onUpdateEffect,
+  onApplyEffect,
+  assetPreviewUrl,
   currentTime,
   duration,
   fps,
@@ -739,10 +763,17 @@ export function RightPanelStack({
     );
   };
 
+  useEffect(() => {
+    if (!requestOpenAssetStore || !selectedLayer) return;
+    setExpanded((current) => current.includes('Asset Store') ? current : [...current, 'Asset Store']);
+    onAssetStoreRequestHandled?.();
+  }, [requestOpenAssetStore, selectedLayer, onAssetStoreRequestHandled]);
+
   const sections = [
     'Preview',
     'Info',
     'Audio',
+    ...(selectedLayer ? ['Asset Store'] : []),
     'Effects & Presets',
     'Align',
     'Tracker',
@@ -835,6 +866,20 @@ export function RightPanelStack({
                     </div>
                     <span>0.0 dB</span>
                   </div>
+                )}
+
+                {section === 'Asset Store' && selectedLayer && (
+                  <AssetStore
+                    compact
+                    selectedLayer={selectedLayer}
+                    previewUrl={assetPreviewUrl}
+                    onClose={() => toggle('Asset Store')}
+                    onApply={(name) => onApplyEffect?.(name)}
+                    onToggleEffect={onToggleEffect}
+                    onRemoveEffect={onRemoveEffect}
+                    onUpdateEffect={onUpdateEffect}
+                    currentTime={currentTime}
+                  />
                 )}
 
                 {section === 'Effects & Presets' && (
