@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
-import { Search, Sparkles, X, Eye, EyeOff, Trash2, ChevronDown, Diamond } from 'lucide-react';
-import type { EditorLayerProperties, Keyframe } from '../../project/project.types';
-import { evaluateProperty, frameNumber, snapTimeToFrame, upsertKeyframeByFrame } from '../animation';
+import { Search, Sparkles, X } from 'lucide-react';
+import type { EditorLayerProperties } from '../../project/project.types';
 import './AssetStore.css';
 
 const catalog = {
@@ -27,47 +26,25 @@ type AssetStoreProps = {
   previewUrl?: string;
   onClose: () => void;
   onApply: (name: string) => void;
-  onToggleEffect?: (effectId: string) => void;
-  onRemoveEffect?: (effectId: string) => void;
-  onUpdateEffect?: (effectId: string, properties: Record<string, number | boolean>, propertyKeyframes?: Record<string, Keyframe[]>) => void;
   currentTime?: number;
   fps?: number;
 };
 
-export default function AssetStore({ compact = false, selectedLayer, previewUrl, onClose, onApply, onToggleEffect, onRemoveEffect, onUpdateEffect, currentTime = 0, fps = 30 }: AssetStoreProps) {
+export default function AssetStore({ compact = false, selectedLayer, previewUrl, onClose, onApply }: AssetStoreProps) {
   const [category, setCategory] = useState<Category>('Lighten');
   const [query, setQuery] = useState('');
-  const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
-  const [position, setPosition] = useState({ x: 38, y: 58 });
+  const [position, setPosition] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('brx-editor-asset-store-panel') ?? 'null') as { x?: number; y?: number; width?: number; height?: number } | null;
+      return { x: saved?.x ?? 38, y: saved?.y ?? 58, width: saved?.width, height: saved?.height };
+    } catch {
+      return { x: 38, y: 58, width: undefined, height: undefined };
+    }
+  });
+  const [flashing, setFlashing] = useState<string | null>(null);
   const dragRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const compatible = supportsEffects(selectedLayer?.type) && !selectedLayer?.locked;
   const effects = catalog[category].filter((name) => name.toLowerCase().includes(query.trim().toLowerCase()));
-  const updateNumeric = (effectId: string, name: string, value: number, keyframes?: Record<string, Keyframe[]>) => {
-    const effect = selectedLayer?.effects?.find((item) => item.id === effectId);
-    if (!effect) return;
-    const frames = keyframes?.[name] ?? effect.propertyKeyframes?.[name] ?? [];
-    if (frames.length === 0) {
-      onUpdateEffect?.(effectId, { ...effect.properties, [name]: value }, keyframes);
-      return;
-    }
-    const nextFrames = upsertKeyframeByFrame(frames, { id: crypto.randomUUID(), time: currentTime, value, interpolation: 'linear' }, fps);
-    onUpdateEffect?.(effectId, effect.properties, { ...effect.propertyKeyframes, ...keyframes, [name]: nextFrames });
-  };
-  const toggleNumericKeyframes = (effectId: string, name: string) => {
-    const effect = selectedLayer?.effects?.find((item) => item.id === effectId);
-    if (!effect) return;
-    const currentFrames = effect.propertyKeyframes?.[name] ?? [];
-    const atFrame = frameNumber(snapTimeToFrame(currentTime, fps), fps);
-    const hasAtPlayhead = currentFrames.some((frame) => frameNumber(frame.time, fps) === atFrame);
-    const nextFrames = hasAtPlayhead
-      ? currentFrames.filter((frame) => frameNumber(frame.time, fps) !== atFrame)
-      : upsertKeyframeByFrame(currentFrames, { id: crypto.randomUUID(), time: currentTime, value: Number(effect.properties[name] ?? 0), interpolation: 'linear' }, fps);
-    onUpdateEffect?.(effectId, effect.properties, { ...effect.propertyKeyframes, [name]: nextFrames });
-  };
-  const evaluatedValue = (effectId: string, name: string, fallback: number) => {
-    const frames = selectedLayer?.effects?.find((item) => item.id === effectId)?.propertyKeyframes?.[name] ?? [];
-    return evaluateProperty(frames, currentTime, fallback, fps);
-  };
 
   const beginDrag = (event: React.PointerEvent<HTMLElement>) => {
     if ((event.target as HTMLElement).closest('button,input')) return;
@@ -78,14 +55,25 @@ export default function AssetStore({ compact = false, selectedLayer, previewUrl,
     const drag = dragRef.current;
     if (!drag) return;
     setPosition({
+      ...position,
       x: Math.max(0, Math.min(window.innerWidth - 240, drag.left + event.clientX - drag.x)),
       y: Math.max(0, Math.min(window.innerHeight - 120, drag.top + event.clientY - drag.y)),
     });
   };
+  const persistPanel = (element?: HTMLElement) => {
+    try {
+      localStorage.setItem('brx-editor-asset-store-panel', JSON.stringify({
+        x: position.x,
+        y: position.y,
+        width: element?.offsetWidth,
+        height: element?.offsetHeight,
+      }));
+    } catch {}
+  };
 
   return (
-    <section className={`asset-store ${compact ? 'asset-store--compact' : ''}`} role={compact ? undefined : 'dialog'} aria-label="Asset Store" style={compact ? undefined : { left: position.x, top: position.y }}>
-      {!compact && <header className="asset-store__header" onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={() => { dragRef.current = null; }}>
+    <section className={`asset-store ${compact ? 'asset-store--compact' : ''}`} role={compact ? undefined : 'dialog'} aria-label="Asset Store" style={compact ? undefined : { left: position.x, top: position.y, width: position.width, height: position.height }} onPointerUp={(event) => { if (!compact) persistPanel(event.currentTarget); }}>
+      {!compact && <header className="asset-store__header" onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={(event) => { dragRef.current = null; persistPanel(event.currentTarget.parentElement ?? undefined); }}>
         <button type="button" className="asset-store__back" onClick={onClose} aria-label="Close Asset Store">‹</button>
         <strong>New Property <span>›</span> Asset Store</strong>
         <label className="asset-store__search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search assets" /></label>
@@ -100,7 +88,7 @@ export default function AssetStore({ compact = false, selectedLayer, previewUrl,
       {selectedLayer && !supportsEffects(selectedLayer.type) && <p className="asset-store__notice">{selectedLayer.type} layer ke liye visual effects available nahi hain.</p>}
       <div className="asset-store__grid">
         {effects.map((name, index) => (
-          <button type="button" key={name} className="asset-store__card" disabled={!compatible} title={compatible ? `Add ${name} to ${selectedLayer?.name}` : 'Select an unlocked visual layer'} onClick={() => onApply(name)}>
+          <button type="button" key={name} className={`asset-store__card ${flashing === name ? 'is-flashing' : ''}`} disabled={!compatible} title={compatible ? `Add ${name} to ${selectedLayer?.name}` : 'Select an unlocked visual layer'} onClick={() => { onApply(name); setFlashing(name); window.setTimeout(() => setFlashing((value) => value === name ? null : value), 500); }}>
             <span className={`asset-store__thumb asset-store__thumb--${category.toLowerCase().replace(/[^a-z0-9]/g, '')}`} style={{ '--thumb-index': index } as React.CSSProperties}>
               {previewUrl ? <img src={previewUrl} alt="" /> : <span className="asset-store__sample">{category === '3D' ? '◇' : <Sparkles size={24} />}</span>}
             </span>
@@ -109,22 +97,6 @@ export default function AssetStore({ compact = false, selectedLayer, previewUrl,
         ))}
         {effects.length === 0 && <p className="asset-store__empty">Is category mein matching effect nahi mila.</p>}
       </div>
-      {selectedLayer && (selectedLayer.effects?.length ?? 0) > 0 && <div className="asset-store__applied">
-        <strong className="asset-store__applied-title">Applied to {selectedLayer.name}</strong>
-        {(selectedLayer.effects ?? []).map((effect) => <div className="asset-store__effect" key={effect.id}>
-          <div className="asset-store__effect-head">
-            <button type="button" className="asset-store__effect-name" aria-expanded={selectedEffectId === effect.id} onClick={() => setSelectedEffectId((id) => id === effect.id ? null : effect.id)}><ChevronDown size={13} className={selectedEffectId === effect.id ? '' : 'collapsed'} />{effect.name}</button>
-            <button type="button" className="asset-store__effect-action" aria-label={effect.enabled ? `Disable ${effect.name}` : `Enable ${effect.name}`} disabled={selectedLayer.locked} onClick={() => onToggleEffect?.(effect.id)}>{effect.enabled ? <Eye size={14} /> : <EyeOff size={14} />}</button>
-            <button type="button" className="asset-store__effect-action" aria-label={`Remove ${effect.name}`} disabled={selectedLayer.locked} onClick={() => onRemoveEffect?.(effect.id)}><Trash2 size={13} /></button>
-          </div>
-          {selectedEffectId === effect.id && <div className="asset-store__effect-settings">
-            {Object.entries(effect.properties).map(([name, value]) => {
-              const keyframes = effect.propertyKeyframes?.[name] ?? [];
-              return <label className="asset-store__effect-setting" key={name}><span>{name}</span>{typeof value === 'boolean' ? <input type="checkbox" checked={value} disabled={selectedLayer.locked} onChange={(event) => onUpdateEffect?.(effect.id, { ...effect.properties, [name]: event.currentTarget.checked })} /> : <><input type="number" step="0.01" value={evaluatedValue(effect.id, name, value)} disabled={selectedLayer.locked} onChange={(event) => updateNumeric(effect.id, name, Number(event.currentTarget.value))} /><button type="button" className={`asset-store__keyframe ${keyframes.length ? 'is-active' : ''}`} title={keyframes.length ? `${keyframes.length} keyframes — click to clear` : 'Add keyframe at playhead'} disabled={selectedLayer.locked} onClick={() => toggleNumericKeyframes(effect.id, name)}><Diamond size={13} fill={keyframes.length ? 'currentColor' : 'none'} /></button></>}</label>;
-            })}
-          </div>}
-        </div>)}
-      </div>}
       {!compact && <footer className="asset-store__footer">Selected: {selectedLayer?.name ?? 'None'}{selectedLayer ? ` · ${selectedLayer.type}` : ''}</footer>}
     </section>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 
 import {
@@ -10,6 +10,9 @@ import {
   Camera,
   ChevronDown,
   ChevronRight,
+  Diamond,
+  Eye,
+  EyeOff,
   FolderPlus,
   Hand,
   Home,
@@ -36,9 +39,11 @@ import type {
 } from '../../project/project.types';
 
 import PropertiesPanel from './PropertiesPanel';
-import AssetStore from './AssetStore';
 import MaterialIcon from './MaterialIcon';
 import InfoReadout from './InfoReadout';
+import NumberScrubField from './NumberScrubField';
+import { EFFECT_DEFINITIONS } from '../effects/effectDefinitions';
+import { evaluateProperty, frameNumber, snapTimeToFrame, upsertKeyframeByFrame } from '../animation';
 
 type MenuBarProps = {
   projectName: string;
@@ -703,7 +708,7 @@ type RightPanelStackProps = {
   onResetTransform?: () => void;
   onToggleEffect?: (effectId: string) => void;
   onRemoveEffect?: (effectId: string) => void;
-  onUpdateEffect?: (effectId: string, properties: Record<string, number | boolean>, propertyKeyframes?: Record<string, import('../../project/project.types').Keyframe[]>) => void;
+  onUpdateEffect?: (effectId: string, properties: Record<string, number | boolean | string>, propertyKeyframes?: Record<string, import('../../project/project.types').Keyframe[]>) => void;
   onApplyEffect?: (name: string) => void;
   assetPreviewUrl?: string;
   currentTime: number;
@@ -721,8 +726,6 @@ type RightPanelStackProps = {
 
 export function RightPanelStack({
   selectedLayer,
-  requestOpenAssetStore = false,
-  onAssetStoreRequestHandled,
   onChange,
   onLiveChange,
   onBeginEdit,
@@ -736,8 +739,6 @@ export function RightPanelStack({
   onToggleEffect,
   onRemoveEffect,
   onUpdateEffect,
-  onApplyEffect,
-  assetPreviewUrl,
   currentTime,
   duration,
   fps,
@@ -754,6 +755,8 @@ export function RightPanelStack({
     'Preview',
     'Properties',
   ]);
+  const [expandedEffects, setExpandedEffects] = useState<string[]>([]);
+  const [effectMenu, setEffectMenu] = useState<string | null>(null);
 
   const toggle = (name: string) => {
     setExpanded((current) =>
@@ -763,17 +766,11 @@ export function RightPanelStack({
     );
   };
 
-  useEffect(() => {
-    if (!requestOpenAssetStore || !selectedLayer) return;
-    setExpanded((current) => current.includes('Asset Store') ? current : [...current, 'Asset Store']);
-    onAssetStoreRequestHandled?.();
-  }, [requestOpenAssetStore, selectedLayer, onAssetStoreRequestHandled]);
-
   const sections = [
     'Preview',
     'Info',
     'Audio',
-    ...(selectedLayer ? ['Asset Store'] : []),
+    'Applied Effects',
     'Effects & Presets',
     'Align',
     'Tracker',
@@ -868,19 +865,89 @@ export function RightPanelStack({
                   </div>
                 )}
 
-                {section === 'Asset Store' && selectedLayer && (
-                  <AssetStore
-                    compact
-                    selectedLayer={selectedLayer}
-                    previewUrl={assetPreviewUrl}
-                    onClose={() => toggle('Asset Store')}
-                    onApply={(name) => onApplyEffect?.(name)}
-                    onToggleEffect={onToggleEffect}
-                    onRemoveEffect={onRemoveEffect}
-                    onUpdateEffect={onUpdateEffect}
-                    currentTime={currentTime}
-                    fps={fps}
-                  />
+                {section === 'Applied Effects' && (
+                  <div className="ae-effects-tree">
+                    {!selectedLayer ? (
+                      <div className="ae-placeholder-panel">Select a layer to see its effects</div>
+                    ) : (selectedLayer.effects?.length ?? 0) === 0 ? (
+                      <div className="ae-placeholder-panel">No effects on this layer</div>
+                    ) : selectedLayer.effects?.map((effect) => {
+                      const isExpanded = expandedEffects.includes(effect.id);
+                      const definition = EFFECT_DEFINITIONS[effect.name];
+                      return (
+                        <div className="ae-applied-effect" key={effect.id}>
+                          <div className="ae-applied-effect-row">
+                            <button type="button" className="ae-applied-effect-name" onClick={() => setExpandedEffects((current) => current.includes(effect.id) ? current.filter((id) => id !== effect.id) : [...current, effect.id])}>
+                              <ChevronDown size={12} className={isExpanded ? '' : 'collapsed'} />
+                              {effect.name}
+                            </button>
+                            <button type="button" className="ae-effect-eye" aria-label={effect.enabled ? `Disable ${effect.name}` : `Enable ${effect.name}`} onClick={() => onToggleEffect?.(effect.id)}>
+                              {effect.enabled ? <Eye size={13} /> : <EyeOff size={13} />}
+                            </button>
+                            <button type="button" className="ae-effect-menu" aria-label={`${effect.name} menu`} onClick={() => setEffectMenu(effectMenu === effect.id ? null : effect.id)}>•••</button>
+                          </div>
+                          {effectMenu === effect.id && (
+                            <div className="ae-effect-menu-popover">
+                              <button type="button" onClick={() => setEffectMenu(null)}>Reset</button>
+                              <button type="button" onClick={() => setEffectMenu(null)}>Duplicate</button>
+                              <button type="button" onClick={() => setEffectMenu(null)}>Move Up</button>
+                              <button type="button" onClick={() => setEffectMenu(null)}>Move Down</button>
+                              <button type="button" className="danger" onClick={() => { onRemoveEffect?.(effect.id); setEffectMenu(null); }}>Delete</button>
+                            </div>
+                          )}
+                          {isExpanded && (
+                            <div className="ae-effect-settings">
+                              {(definition?.parameters ?? Object.entries(effect.properties).map(([key, value]) => ({ key, label: key, type: typeof value === 'boolean' ? 'toggle' as const : typeof value === 'number' ? 'number' as const : 'enum' as const, default: value }))).map((parameter) => {
+                                if (parameter.type === 'group') {
+                                  return (
+                                    <details className="ae-effect-group" key={parameter.key} open>
+                                      <summary>{parameter.label}</summary>
+                                      {parameter.parameters.map((child) => {
+                                        const value = effect.properties[child.key] ?? child.default;
+                                        if (child.type === 'toggle') return (
+                                          <label className="ae-effect-param" key={child.key}><span>{child.label}</span><input type="checkbox" checked={Boolean(value)} onChange={(event) => onUpdateEffect?.(effect.id, { ...effect.properties, [child.key]: event.currentTarget.checked })} /></label>
+                                        );
+                                        if (child.type === 'number') return (
+                                          <label className="ae-effect-param" key={child.key}><Diamond size={11} /><span>{child.label}</span><NumberScrubField label={child.label} value={typeof value === 'number' ? value : Number(child.default)} min={child.min} max={child.max} rate={child.step ?? 0.1} onBeginEdit={onBeginEdit} onChange={(next) => onUpdateEffect?.(effect.id, { ...effect.properties, [child.key]: next })} /></label>
+                                        );
+                                        return null;
+                                      })}
+                                    </details>
+                                  );
+                                }
+                                const value = effect.properties[parameter.key] ?? parameter.default;
+                                const keyframes = effect.propertyKeyframes?.[parameter.key] ?? [];
+                                const atFrame = frameNumber(snapTimeToFrame(currentTime, fps), fps);
+                                const hasAtPlayhead = keyframes.some((keyframe) => frameNumber(keyframe.time, fps) === atFrame);
+                                const toggleKeyframe = () => {
+                                  const nextFrames = hasAtPlayhead
+                                    ? keyframes.filter((keyframe) => frameNumber(keyframe.time, fps) !== atFrame)
+                                    : upsertKeyframeByFrame(keyframes, { id: crypto.randomUUID(), time: currentTime, value: typeof value === 'number' ? value : 0, interpolation: 'linear' }, fps);
+                                  onUpdateEffect?.(effect.id, effect.properties, { ...effect.propertyKeyframes, [parameter.key]: nextFrames });
+                                };
+                                if (parameter.type === 'toggle') return (
+                                  <label className="ae-effect-param" key={parameter.key}><span>{parameter.label}</span><input type="checkbox" checked={Boolean(value)} onChange={(event) => onUpdateEffect?.(effect.id, { ...effect.properties, [parameter.key]: event.currentTarget.checked })} /></label>
+                                );
+                                if (parameter.type === 'color') return (
+                                  <label className="ae-effect-param" key={parameter.key}><span>{parameter.label}</span><input type="color" value={typeof value === 'string' ? value : parameter.default} onChange={(event) => onUpdateEffect?.(effect.id, { ...effect.properties, [parameter.key]: event.currentTarget.value })} /></label>
+                                );
+                                if (parameter.type === 'enum') return (
+                                  <label className="ae-effect-param" key={parameter.key}><span>{parameter.label}</span><select value={String(value)} onChange={(event) => onUpdateEffect?.(effect.id, { ...effect.properties, [parameter.key]: event.currentTarget.value })}>{parameter.options.map((option) => <option key={option}>{option}</option>)}</select></label>
+                                );
+                                if (parameter.type === 'range') return (
+                                  <label className="ae-effect-param" key={parameter.key}><button type="button" className={`ae-effect-keyframe ${keyframes.length ? 'is-active' : ''}`} onClick={toggleKeyframe}><Diamond size={11} /></button><span>{parameter.label}</span><NumberScrubField label={parameter.label} value={evaluateProperty(keyframes, currentTime, typeof value === 'number' ? value : parameter.default[0], fps)} min={parameter.min} max={parameter.max} rate={parameter.step ?? 0.01} onBeginEdit={onBeginEdit} onChange={(next) => onUpdateEffect?.(effect.id, { ...effect.properties, [parameter.key]: next })} /></label>
+                                );
+                                if (parameter.type === 'number') return (
+                                  <label className="ae-effect-param" key={parameter.key}><button type="button" className={`ae-effect-keyframe ${keyframes.length ? 'is-active' : ''}`} onClick={toggleKeyframe}><Diamond size={11} /></button><span>{parameter.label}</span><NumberScrubField label={parameter.label} value={evaluateProperty(keyframes, currentTime, typeof value === 'number' ? value : Number(parameter.default), fps)} min={parameter.min} max={parameter.max} rate={parameter.step ?? 0.1} onBeginEdit={onBeginEdit} onChange={(next) => onUpdateEffect?.(effect.id, { ...effect.properties, [parameter.key]: next })} /></label>
+                                );
+                                return null;
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
 
                 {section === 'Effects & Presets' && (

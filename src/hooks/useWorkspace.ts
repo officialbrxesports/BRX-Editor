@@ -32,6 +32,8 @@ import {
   isGroupLayer,
   syncGroupSpans,
 } from '../features/workspace/groupUtils';
+import { KEYFRAME_GROUPS } from '../features/workspace/transformProperties';
+import { migrateEffect } from '../features/workspace/effects/effectDefinitions';
 
 const DEFAULT_DURATION = 0;
 const DEFAULT_LAYER_DURATION = 5;
@@ -503,7 +505,7 @@ function readWorkspaceStorage(
       stretch: layer.stretch ?? 100,
 
       comments: layer.comments ?? '',
-      effects: layer.effects ?? [],
+      effects: (layer.effects ?? []).map((effect) => migrateEffect(effect)),
       masks: layer.masks ?? [],
       expression: layer.expression ?? null,
 
@@ -1167,15 +1169,28 @@ export function useWorkspace({
             anchorY: 'anchorY',
           };
 
-          for (
-            const propertyName of
-            options.keyframeProperties
-          ) {
+          const groupNames = new Set<AnimatedPropertyName>();
+          for (const propertyName of options.keyframeProperties) {
+            const group = Object.values(KEYFRAME_GROUPS).find((names) => names.includes(propertyName));
+            for (const name of group ?? [propertyName]) groupNames.add(name);
+          }
+
+          for (const propertyName of groupNames) {
             const field = layerField[propertyName];
 
-            const value = field
-              ? layerUpdates[field]
-              : undefined;
+            let value = field ? layerUpdates[field] : undefined;
+            if (typeof value !== 'number') {
+              if (field && typeof layer[field] === 'number') {
+                value = layer[field] as number;
+              } else {
+                value = evaluateProperty(
+                  animation.properties[propertyName]?.keyframes ?? [],
+                  time,
+                  0,
+                  frameRate,
+                );
+              }
+            }
 
             if (typeof value !== 'number') {
               continue;
@@ -2694,32 +2709,51 @@ export function useWorkspace({
         existing ??
         createEmptyAnimation(layerId);
 
-      const property =
-        animation.properties[propertyName];
-
-      const keyframe: Keyframe = {
-        id: createId('keyframe'),
-
-        time: safeTime,
-
-        value,
-
-        interpolation,
+      const fieldByName: Partial<Record<AnimatedPropertyName, keyof EditorLayerProperties>> = {
+        positionX: 'x',
+        positionY: 'y',
+        scaleX: 'scaleX',
+        scaleY: 'scaleY',
+        rotation: 'rotation',
+        opacity: 'opacity',
+        anchorX: 'anchorX',
+        anchorY: 'anchorY',
       };
+      const group = Object.values(KEYFRAME_GROUPS).find((names) => names.includes(propertyName));
+      const groupNames = group ?? [propertyName];
+      let properties = { ...animation.properties };
 
-      const keyframes = upsertKeyframeByFrame(property.keyframes, keyframe, frameRate);
+      for (const name of groupNames) {
+        const property = animation.properties[name];
+        const field = fieldByName[name];
+        let componentValue = name === propertyName
+          ? value
+          : field
+            ? typeof layer[field] === 'number'
+              ? layer[field] as number
+              : undefined
+            : undefined;
+        if (componentValue === undefined) {
+          componentValue = evaluateProperty(property.keyframes, safeTime, 0, frameRate);
+        }
+        const keyframe: Keyframe = {
+          id: createId('keyframe'),
+          time: safeTime,
+          value: componentValue,
+          interpolation,
+        };
+        properties = {
+          ...properties,
+          [name]: {
+            ...property,
+            keyframes: upsertKeyframeByFrame(property.keyframes, keyframe, frameRate),
+          },
+        };
+      }
 
       const updatedAnimation: LayerAnimation = {
         ...animation,
-
-        properties: {
-          ...animation.properties,
-
-          [propertyName]: {
-            ...property,
-            keyframes,
-          },
-        },
+        properties,
       };
 
       const updated = existing
@@ -2769,38 +2803,44 @@ export function useWorkspace({
           if (animation.layerId !== layerId) {
             return animation;
           }
-
-          const property =
-            animation.properties[propertyName];
-
-          const movedKeyframe = property.keyframes.find((keyframe) => keyframe.id === keyframeId);
-          if (!movedKeyframe) return animation;
           const frameRate = Math.max(1, fpsRef.current);
-          const movedTime = updates.time === undefined
-            ? movedKeyframe.time
-            : clamp(snapTimeToFrame(updates.time, frameRate), 0, durationRef.current);
-          const targetFrame = frameNumber(movedTime, frameRate);
-          const moved = { ...movedKeyframe, ...updates, time: movedTime };
-          const keyframes = normalizeKeyframesByFrame(
-            property.keyframes
-              .filter((keyframe) => keyframe.id === keyframeId || frameNumber(keyframe.time, frameRate) !== targetFrame)
-              .map((keyframe) => keyframe.id === keyframeId ? moved : keyframe),
-            frameRate,
-          );
+          const group = Object.values(KEYFRAME_GROUPS).find((names) => names.includes(propertyName));
+          const names = group ?? [propertyName];
+          const sourceProperty = animation.properties[propertyName];
+          const sourceKeyframe = sourceProperty.keyframes.find((keyframe) => keyframe.id === keyframeId);
+          if (!sourceKeyframe) return animation;
+          const sourceFrame = frameNumber(sourceKeyframe.time, frameRate);
+          let properties = { ...animation.properties };
 
-          return {
-            ...animation,
+          for (const name of names) {
+            const property = animation.properties[name];
+            const sameFrame = property.keyframes.find((keyframe) => frameNumber(keyframe.time, frameRate) === sourceFrame);
+            if (!sameFrame) continue;
+            const nextTime = updates.time === undefined
+              ? sameFrame.time
+              : clamp(snapTimeToFrame(updates.time, frameRate), 0, durationRef.current);
+            const nextValue = name === propertyName ? updates.value : undefined;
+            const moved = {
+              ...sameFrame,
+              ...updates,
+              ...(typeof nextValue === 'number' ? { value: nextValue } : {}),
+              time: nextTime,
+              id: sameFrame.id,
+            };
+            const targetFrame = frameNumber(nextTime, frameRate);
+            const keyframes = normalizeKeyframesByFrame(
+              property.keyframes
+                .filter((keyframe) => keyframe.id === sameFrame.id || frameNumber(keyframe.time, frameRate) !== targetFrame)
+                .map((keyframe) => keyframe.id === sameFrame.id ? moved : keyframe),
+              frameRate,
+            );
+            properties = {
+              ...properties,
+              [name]: { ...property, keyframes },
+            };
+          }
 
-            properties: {
-              ...animation.properties,
-
-              [propertyName]: {
-                ...property,
-
-                keyframes,
-              },
-            },
-          };
+          return { ...animation, properties };
         },
       );
 

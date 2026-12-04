@@ -1186,3 +1186,108 @@ button:disabled {
 .preview-canvas {
   background-color: #000;
 }
+
+.ae-applied-effect {
+  position: relative;
+  border-bottom: 1px solid #303030;
+}
+
+.ae-applied-effect-row {
+  height: 25px;
+  display: flex;
+  align-items: center;
+  background: #262626;
+}
+
+.ae-applied-effect-row:hover {
+  background: #303030;
+}
+
+.ae-applied-effect-name {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: #bbb;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ae-applied-effect-name svg.collapsed {
+  transform: rotate(-90deg);
+}
+
+.ae-effect-eye,
+.ae-effect-menu,
+.ae-effect-keyframe {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #9b9b9b;
+  cursor: pointer;
+}
+
+.ae-effect-menu { width: 28px; letter-spacing: 1px; }
+.ae-effect-eye:hover, .ae-effect-menu:hover, .ae-effect-keyframe:hover { color: #fff; background: #ffffff12; }
+.ae-effect-keyframe.is-active { color: #69b6ff; }
+
+.ae-effect-menu-popover {
+  position: absolute;
+  z-index: 30;
+  right: 4px;
+  top: 24px;
+  width: 120px;
+  display: grid;
+  border: 1px solid #454545;
+  background: #242424;
+  box-shadow: 0 5px 16px #0008;
+}
+
+.ae-effect-menu-popover button {
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: #ccc;
+  text-align: left;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.ae-effect-menu-popover button:hover { background: #3a3a3a; }
+.ae-effect-menu-popover button.danger { color: #f36b6b; }
+
+.ae-effect-settings {
+  display: grid;
+  gap: 3px;
+  padding: 5px 7px 7px;
+  background: #202020;
+}
+
+.ae-effect-param {
+  min-height: 24px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(72px, auto);
+  align-items: center;
+  gap: 4px;
+  color: #aaa;
+}
+
+.ae-effect-param input[type="color"],
+.ae-effect-param select,
+.ae-effect-param input[type="checkbox"] {
+  justify-self: end;
+}
+
+.ae-effect-param select {
+  max-width: 110px;
+  border: 1px solid #444;
+  background: #171717;
+  color: #ccc;
+}

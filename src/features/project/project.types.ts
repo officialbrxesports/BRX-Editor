@@ -222,7 +222,7 @@ export type LayerEffect = {
   id: string;
   name: string;
   enabled: boolean;
-  properties: Record<string, number | boolean>;
+  properties: Record<string, number | boolean | string>;
   propertyKeyframes?: Record<string, Keyframe[]>;
 };
 

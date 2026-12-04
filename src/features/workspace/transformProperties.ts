@@ -20,6 +20,33 @@ export type ScaleChange = {
   keyframeProperties: AnimatedPropertyName[] | undefined;
 };
 
+export const KEYFRAME_GROUPS: Record<string, AnimatedPropertyName[]> = {
+  position: ['positionX', 'positionY'],
+  scale: ['scaleX', 'scaleY'],
+  pivot: ['anchorX', 'anchorY'],
+  rotation: ['rotation'],
+  opacity: ['opacity'],
+};
+
+export function getKeyframeGroup(propertyName: AnimatedPropertyName): string {
+  return Object.entries(KEYFRAME_GROUPS).find(([, names]) => names.includes(propertyName))?.[0]
+    ?? propertyName;
+}
+
+export function getGroupKeyframesAt(
+  animation: LayerAnimation | undefined,
+  group: string,
+  frame: number,
+  fps: number,
+): Array<{ propertyName: AnimatedPropertyName; keyframeId: string }> {
+  const names = KEYFRAME_GROUPS[group] ?? [];
+  return names.flatMap((propertyName) =>
+    (animation?.properties[propertyName]?.keyframes ?? [])
+      .filter((keyframe) => Math.round(keyframe.time * fps) === frame)
+      .map((keyframe) => ({ propertyName, keyframeId: keyframe.id })),
+  );
+}
+
 /** Keep rendered pixels fixed while moving the layer's local pivot. */
 export function setPivot(
   layer: EditorLayerProperties,

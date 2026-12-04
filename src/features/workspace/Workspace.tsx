@@ -26,6 +26,8 @@ import { useWorkspace } from '../../hooks/useWorkspace';
 import WorkspaceMenus, { type MenuRequest } from './WorkspaceMenus';
 import { isTypingTarget } from '../../utils/shortcuts';
 import { deletePropertyKeyframes } from './transformProperties';
+import AssetStore from './components/AssetStore';
+import { getDefaultEffectProperties } from './effects/effectDefinitions';
 
 import './Workspace.css';
 import '../../styles/ae-theme.css';
@@ -65,6 +67,7 @@ export default function Workspace({
   const [timelineMaximized, setTimelineMaximized] = useState(false);
   const [snapping, setSnapping] = useState(true);
   const [assetStoreRequested, setAssetStoreRequested] = useState(false);
+  const [assetStoreOpen, setAssetStoreOpen] = useState(false);
   const [frameBlendingEnabled, setFrameBlendingEnabled] = useState(false);
   const [motionBlurEnabled, setMotionBlurEnabled] = useState(false);
   const [filePickerAccept, setFilePickerAccept] = useState(MEDIA_ACCEPT);
@@ -555,7 +558,7 @@ export default function Workspace({
         snapping={snapping}
         onSnappingChange={setSnapping}
         hasSelectedLayer={Boolean(editor.selectedLayerId)}
-        onOpenAssetStore={() => setAssetStoreRequested(true)}
+        onOpenAssetStore={() => setAssetStoreOpen((open) => !open)}
         onImportMedia={(kind) => {
           const accept = kind === 'image'
             ? '.png,.jpg,.jpeg,.webp,.gif,.svg'
@@ -563,6 +566,37 @@ export default function Workspace({
           openMediaPicker(accept, true);
         }}
       />
+      {assetStoreOpen && (
+        <AssetStore
+          selectedLayer={editor.selectedLayer}
+          previewUrl={editor.selectedLayer?.sourceId ? mediaUrls[editor.selectedLayer.sourceId] : undefined}
+          onClose={() => setAssetStoreOpen(false)}
+          onApply={(name) => {
+            const layer = editor.selectedLayer;
+            if (!layer) {
+              setToast('Select a layer first');
+              window.setTimeout(() => setToast(''), 2200);
+              return;
+            }
+            if (layer.locked) {
+              setToast('Unlock the layer before adding effects');
+              window.setTimeout(() => setToast(''), 2200);
+              return;
+            }
+            if (!['footage', 'video', 'image', 'solid', 'text', 'shape', 'adjustment', 'precomp'].includes(layer.type)) {
+              setToast('Visual effects are not supported on this layer');
+              window.setTimeout(() => setToast(''), 2200);
+              return;
+            }
+            const properties = getDefaultEffectProperties(name);
+            editor.updateSelectedLayer({ effects: [...(layer.effects ?? []), { id: crypto.randomUUID(), name, enabled: true, properties }] });
+            setToast(`${name} added to ${layer.name}`);
+            window.setTimeout(() => setToast(''), 2200);
+          }}
+          currentTime={editor.currentTime}
+          fps={editor.fps}
+        />
+      )}
 
       <input
         ref={filePickerRef}
@@ -682,13 +716,7 @@ export default function Workspace({
           onApplyEffect={(name) => {
             const layer = editor.selectedLayer;
             if (!layer || layer.locked) return;
-            const properties: Record<string, number | boolean> = name === 'Glow'
-              ? { Scattering: 7, Threshold: 0.3, Intensity: 1, 'Preserve Alpha': true }
-              : name === 'Light Streak'
-                ? { Threshold: 0.15, Intensity: 0.78, Blur: 0.31, Stretch: 0.93 }
-                : name === 'Glow Scan'
-                  ? { Threshold: 0.1, Radius: 1.17, Scattering: 7.94, Intensity: 0.1 }
-                  : { Amount: 1, Intensity: 1 };
+            const properties = getDefaultEffectProperties(name);
             editor.updateSelectedLayer({ effects: [...(layer.effects ?? []), { id: crypto.randomUUID(), name, enabled: true, properties }] });
           }}
           animation={editor.animations.find((item) => item.layerId === editor.selectedLayerId)}
