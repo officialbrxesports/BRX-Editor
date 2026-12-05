@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { EditorLayerProperties } from '../../project/project.types';
-import { getGlowMask, renderLayerEffects } from './effectsRenderer';
+import { getGlowMask, getLightStreakScale, renderLayerEffects } from './effectsRenderer';
 
 function createLayer(overrides: Partial<EditorLayerProperties> = {}): EditorLayerProperties {
   return {
@@ -23,6 +23,12 @@ describe('Glow rendering helpers', () => {
     expect(getGlowMask(0.15, [0.3, 1])).toBe(0);
     expect(getGlowMask(0.65, [0.3, 1])).toBeCloseTo(0.5);
     expect(getGlowMask(1, [0.3, 1])).toBe(1);
+  });
+
+  it('maps streak stretch to a visible horizontal multiplier', () => {
+    expect(getLightStreakScale(0)).toBe(1);
+    expect(getLightStreakScale(0.93)).toBeCloseTo(1.8525);
+    expect(getLightStreakScale(12)).toBe(12);
   });
 
   it('does not allocate or draw a buffer when no effect is enabled', () => {

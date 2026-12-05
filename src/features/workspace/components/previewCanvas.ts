@@ -310,16 +310,16 @@ export function drawLayerCanvas(
 
   const renderedEffects = renderLayerEffects(layer, time, fps, drawContent);
   if (renderedEffects) {
-    const paddedSize = layer.width + renderedEffects.padding * 2;
-    const paddedHeight = layer.height + renderedEffects.padding * 2;
+    const paddedSize = layer.width + renderedEffects.paddingX * 2;
+    const paddedHeight = layer.height + renderedEffects.paddingY * 2;
     context.drawImage(
       renderedEffects.canvas,
       0,
       0,
       renderedEffects.canvas.width,
       renderedEffects.canvas.height,
-      -renderedEffects.padding,
-      -renderedEffects.padding,
+      -renderedEffects.paddingX,
+      -renderedEffects.paddingY,
       paddedSize,
       paddedHeight,
     );

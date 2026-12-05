@@ -22,12 +22,13 @@ type EffectCanvasSet = {
 
 export type RenderedLayerEffects = {
   canvas: HTMLCanvasElement;
-  padding: number;
+  paddingX: number;
+  paddingY: number;
 };
 
 const EFFECT_BUFFER_MAX_SIDE = 960;
 const layerEffectCanvases = new Map<string, EffectCanvasSet>();
-const supportedEffectNames = new Set(['Glow']);
+const supportedEffectNames = new Set(['Glow', 'Light Streak']);
 
 function getCanvas(canvas?: HTMLCanvasElement): EffectCanvas | undefined {
   const resolvedCanvas = canvas ?? document.createElement('canvas');
@@ -94,6 +95,10 @@ export function getGlowMask(luminance: number, threshold: [number, number]): num
   const [minimum, maximum] = threshold;
   if (maximum <= minimum) return luminance >= maximum ? 1 : 0;
   return Math.max(0, Math.min(1, (luminance - minimum) / (maximum - minimum)));
+}
+
+export function getLightStreakScale(stretch: number): number {
+  return 1 + Math.max(0, Math.min(12, stretch)) * (11 / 12);
 }
 
 function getNumericValue(
@@ -192,12 +197,40 @@ function renderGlow(
 
   brightPass.context.putImageData(brightPixels, 0, 0);
 
+  drawBlurredPass(blurred, brightPass, scattering * scale);
+
+  compositeEffectPass(source, target, blurred, intensity);
+  if (preserveAlpha) {
+    target.context.save();
+    target.context.globalCompositeOperation = 'destination-in';
+    target.context.drawImage(source.canvas, 0, 0);
+    target.context.restore();
+  }
+}
+
+function drawBlurredPass(
+  blurred: EffectCanvas,
+  brightPass: EffectCanvas,
+  blurRadius: number,
+  drawPass: (context: CanvasRenderingContext2D) => void = (context) => {
+    context.drawImage(brightPass.canvas, 0, 0);
+  },
+): void {
+  const { width, height } = blurred.canvas;
   blurred.context.clearRect(0, 0, width, height);
   blurred.context.save();
-  blurred.context.filter = `blur(${scattering * scale}px)`;
-  blurred.context.drawImage(brightPass.canvas, 0, 0);
+  blurred.context.filter = `blur(${blurRadius}px)`;
+  drawPass(blurred.context);
   blurred.context.restore();
+}
 
+function compositeEffectPass(
+  source: EffectCanvas,
+  target: EffectCanvas,
+  blurred: EffectCanvas,
+  intensity: number,
+): void {
+  const { width, height } = source.canvas;
   target.context.clearRect(0, 0, width, height);
   target.context.drawImage(source.canvas, 0, 0);
   if (intensity > 0) {
@@ -214,24 +247,96 @@ function renderGlow(
     }
     target.context.restore();
   }
+}
 
-  if (preserveAlpha) {
-    target.context.save();
-    target.context.globalCompositeOperation = 'destination-in';
-    target.context.drawImage(source.canvas, 0, 0);
-    target.context.restore();
+function renderLightStreak(
+  source: EffectCanvas,
+  target: EffectCanvas,
+  brightPass: EffectCanvas,
+  blurred: EffectCanvas,
+  effect: LayerEffect,
+  time: number,
+  fps: number,
+  scale: number,
+  layerWidth: number,
+  layerHeight: number,
+  paddingX: number,
+  paddingY: number,
+): void {
+  const thresholdValue = getNumericValue(effect, 'Threshold', time, fps, 0.15);
+  const threshold = Math.max(0, Math.min(1, thresholdValue));
+  const intensity = Math.max(0, getNumericValue(effect, 'Intensity', time, fps, 0.78));
+  const blur = Math.max(0, getNumericValue(effect, 'Blur', time, fps, 0.31));
+  const stretch = getLightStreakScale(getNumericValue(effect, 'Stretch', time, fps, 0.93));
+  const color = parseColorChannels(getColorValue(effect, 'Tint', time, fps, '#808080'));
+  const { width, height } = source.canvas;
+  const sourcePixels = source.context.getImageData(0, 0, width, height);
+  const brightPixels = brightPass.context.createImageData(width, height);
+  const contentX = paddingX * scale;
+  const contentY = paddingY * scale;
+  const contentWidth = layerWidth * scale;
+  const contentHeight = layerHeight * scale;
+  const streakWidth = contentWidth * stretch;
+  const centerX = contentX + contentWidth / 2;
+
+  for (let index = 0; index < sourcePixels.data.length; index += 4) {
+    const alpha = sourcePixels.data[index + 3] / 255;
+    const luminance = (
+      sourcePixels.data[index] * 0.2126 +
+      sourcePixels.data[index + 1] * 0.7152 +
+      sourcePixels.data[index + 2] * 0.0722
+    ) / 255;
+    const mask = getGlowMask(luminance, [threshold, 1]) * alpha;
+
+    brightPixels.data[index] = color[0];
+    brightPixels.data[index + 1] = color[1];
+    brightPixels.data[index + 2] = color[2];
+    brightPixels.data[index + 3] = Math.round(mask * 255);
   }
+
+  brightPass.context.putImageData(brightPixels, 0, 0);
+  drawBlurredPass(blurred, brightPass, blur * scale, (blurContext) => {
+    blurContext.drawImage(
+      brightPass.canvas,
+      contentX,
+      contentY,
+      contentWidth,
+      contentHeight,
+      centerX - streakWidth / 2,
+      contentY,
+      streakWidth,
+      contentHeight,
+    );
+  });
+  compositeEffectPass(source, target, blurred, intensity);
 }
 
 function getEffectPadding(
+  layer: EditorLayerProperties,
   effects: LayerEffect[],
   time: number,
   fps: number,
-): number {
-  const maxBlurRadius = effects.reduce((maximum, effect) => (
-    Math.max(maximum, Math.max(0, getNumericValue(effect, 'Scattering', time, fps, 7)))
-  ), 0);
-  return Math.ceil(maxBlurRadius * 3);
+): [number, number] {
+  let paddingX = 0;
+  let paddingY = 0;
+
+  for (const effect of effects) {
+    if (effect.name === 'Glow') {
+      const pad = Math.ceil(Math.max(0, getNumericValue(effect, 'Scattering', time, fps, 7)) * 3);
+      paddingX = Math.max(paddingX, pad);
+      paddingY = Math.max(paddingY, pad);
+    } else if (effect.name === 'Light Streak') {
+      const blur = Math.max(0, getNumericValue(effect, 'Blur', time, fps, 0.31));
+      const stretch = getLightStreakScale(getNumericValue(effect, 'Stretch', time, fps, 0.93));
+      paddingX = Math.max(
+        paddingX,
+        Math.ceil(blur * 3 + (layer.width * (stretch - 1)) / 2),
+      );
+      paddingY = Math.max(paddingY, Math.ceil(blur * 3));
+    }
+  }
+
+  return [paddingX, paddingY];
 }
 
 export function renderLayerEffects(
@@ -245,9 +350,9 @@ export function renderLayerEffects(
 
   const logicalWidth = Math.max(1, layer.width);
   const logicalHeight = Math.max(1, layer.height);
-  const padding = getEffectPadding(effects, time, fps);
-  const paddedWidth = logicalWidth + padding * 2;
-  const paddedHeight = logicalHeight + padding * 2;
+  const [paddingX, paddingY] = getEffectPadding(layer, effects, time, fps);
+  const paddedWidth = logicalWidth + paddingX * 2;
+  const paddedHeight = logicalHeight + paddingY * 2;
   const scale = Math.min(1, EFFECT_BUFFER_MAX_SIDE / Math.max(paddedWidth, paddedHeight));
   const bufferWidth = Math.max(1, Math.ceil(paddedWidth * scale));
   const bufferHeight = Math.max(1, Math.ceil(paddedHeight * scale));
@@ -263,8 +368,8 @@ export function renderLayerEffects(
     0,
     0,
     scale,
-    padding * scale,
-    padding * scale,
+    paddingX * scale,
+    paddingY * scale,
   );
   drawSource(canvases.first.context);
   canvases.first.context.setTransform(1, 0, 0, 1, 0, 0);
@@ -275,8 +380,24 @@ export function renderLayerEffects(
     if (effect.name === 'Glow') {
       renderGlow(current, target, canvases.brightPass, canvases.blurred, effect, time, fps, scale);
       [current, target] = [target, current];
+    } else if (effect.name === 'Light Streak') {
+      renderLightStreak(
+        current,
+        target,
+        canvases.brightPass,
+        canvases.blurred,
+        effect,
+        time,
+        fps,
+        scale,
+        logicalWidth,
+        logicalHeight,
+        paddingX,
+        paddingY,
+      );
+      [current, target] = [target, current];
     }
   }
 
-  return { canvas: current.canvas, padding };
+  return { canvas: current.canvas, paddingX, paddingY };
 }
