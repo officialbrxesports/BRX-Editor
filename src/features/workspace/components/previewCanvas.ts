@@ -1,6 +1,7 @@
 import type { EditorLayerProperties } from '../../project/project.types';
 
 import { drawMediaWithBorder } from './borderModes';
+import { renderLayerEffects } from '../effects/effectsRenderer';
 
 export type WorldTransform = {
   x: number;
@@ -176,6 +177,8 @@ export function drawLayerCanvas(
   width: number,
   height: number,
   media: HTMLImageElement | HTMLVideoElement | undefined,
+  time = 0,
+  fps = 30,
 ): void {
   const world = getWorldTransform(
     layer,
@@ -227,80 +230,101 @@ export function drawLayerCanvas(
 
   context.translate(-anchorX, -anchorY);
 
-  if (layer.type === 'image' && media instanceof HTMLImageElement) {
-    if (media.complete && media.naturalWidth > 0) {
-      drawMediaWithBorder(
-        context,
-        media,
-        layer.width,
-        layer.height,
-        layer.borderMode ?? 'clamp',
-      );
-    }
-  } else if (
-    layer.type === 'video' &&
-    media instanceof HTMLVideoElement
-  ) {
-    if (
-      media.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
-      media.videoWidth > 0 &&
-      media.videoHeight > 0
-    ) {
-      drawMediaWithBorder(
-        context,
-        media,
-        layer.width,
-        layer.height,
-        layer.borderMode ?? 'clamp',
-      );
-
-      rememberVideoFrame(media);
-    } else {
-      const lastFrame = lastVideoFrames.get(media);
-
-      if (lastFrame) {
-        context.drawImage(
-          lastFrame.canvas,
-          0,
-          0,
+  const drawContent = (target: CanvasRenderingContext2D) => {
+    if (layer.type === 'image' && media instanceof HTMLImageElement) {
+      if (media.complete && media.naturalWidth > 0) {
+        drawMediaWithBorder(
+          target,
+          media,
           layer.width,
           layer.height,
+          layer.borderMode ?? 'clamp',
         );
       }
+    } else if (
+      layer.type === 'video' &&
+      media instanceof HTMLVideoElement
+    ) {
+      if (
+        media.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+        media.videoWidth > 0 &&
+        media.videoHeight > 0
+      ) {
+        drawMediaWithBorder(
+          target,
+          media,
+          layer.width,
+          layer.height,
+          layer.borderMode ?? 'clamp',
+        );
+
+        rememberVideoFrame(media);
+      } else {
+        const lastFrame = lastVideoFrames.get(media);
+
+        if (lastFrame) {
+          target.drawImage(
+            lastFrame.canvas,
+            0,
+            0,
+            layer.width,
+            layer.height,
+          );
+        }
+      }
+    } else if (layer.type === 'text') {
+      target.fillStyle = '#fff';
+      target.font =
+        `700 ${Math.max(48, height * 0.05)}px "Segoe UI", Arial, sans-serif`;
+      target.textAlign = 'center';
+      target.textBaseline = 'middle';
+
+      target.fillText(
+        layer.text ?? layer.name,
+        layer.width / 2,
+        layer.height / 2,
+        layer.width,
+      );
+    } else if (
+      layer.type !== 'audio' &&
+      layer.type !== 'null' &&
+      layer.type !== 'camera' &&
+      layer.type !== 'light' &&
+      layer.type !== 'image' &&
+      layer.type !== 'video'
+    ) {
+      const gradient = target.createLinearGradient(
+        0,
+        0,
+        layer.width,
+        layer.height,
+      );
+
+      gradient.addColorStop(0, '#8b5cf6');
+      gradient.addColorStop(1, '#5b21b6');
+
+      target.fillStyle = gradient;
+      target.fillRect(0, 0, layer.width, layer.height);
     }
-  } else if (layer.type === 'text') {
-    context.fillStyle = '#fff';
-    context.font =
-      `700 ${Math.max(48, height * 0.05)}px "Segoe UI", Arial, sans-serif`;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
+  };
 
-    context.fillText(
-      layer.text ?? layer.name,
-      layer.width / 2,
-      layer.height / 2,
-      layer.width,
-    );
-  } else if (
-    layer.type !== 'audio' &&
-    layer.type !== 'null' &&
-    layer.type !== 'camera' &&
-    layer.type !== 'light' &&
-    layer.type !== 'image' &&
-    layer.type !== 'video'
-  ) {
-    const gradient = context.createLinearGradient(
+  const renderedEffects = renderLayerEffects(layer, time, fps, drawContent);
+  if (renderedEffects) {
+    const paddedSize = layer.width + renderedEffects.padding * 2;
+    const paddedHeight = layer.height + renderedEffects.padding * 2;
+    context.drawImage(
+      renderedEffects.canvas,
       0,
       0,
-      layer.width,
-      layer.height,
+      renderedEffects.canvas.width,
+      renderedEffects.canvas.height,
+      -renderedEffects.padding,
+      -renderedEffects.padding,
+      paddedSize,
+      paddedHeight,
     );
-
-    gradient.addColorStop(0, '#8b5cf6');
-    gradient.addColorStop(1, '#5b21b6');
-
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, layer.width, layer.height);
+  } else {
+    drawContent(context);
   }
 
   context.restore();

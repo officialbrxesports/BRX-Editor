@@ -75,6 +75,7 @@ export function usePreviewRenderer({
   const compositeCanvasRef = usePreviewCanvas({
     width,
     height,
+    fps,
     currentTime,
     getCurrentTime,
     resolveLayers,

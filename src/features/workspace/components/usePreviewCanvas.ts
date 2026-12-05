@@ -24,10 +24,12 @@ import {
   getCanvasCompositeMode,
   getLayerCanvasFilter,
 } from './previewCanvas';
+import { releaseLayerEffectCanvas } from '../effects/effectsRenderer';
 
 interface UsePreviewCanvasOptions {
   width: number;
   height: number;
+  fps: number;
   currentTime: number;
   getCurrentTime?: () => number;
   resolveLayers?: (time: number) => EditorLayerProperties[];
@@ -66,6 +68,7 @@ function getReusableCanvas(
 export function usePreviewCanvas({
   width,
   height,
+  fps,
   currentTime,
   getCurrentTime,
   resolveLayers,
@@ -80,6 +83,7 @@ export function usePreviewCanvas({
   const optionsRef = useRef<RenderOptions>({
     width,
     height,
+    fps,
     currentTime,
     getCurrentTime,
     resolveLayers,
@@ -112,6 +116,7 @@ export function usePreviewCanvas({
   optionsRef.current = {
     width,
     height,
+    fps,
     currentTime,
     getCurrentTime,
     resolveLayers,
@@ -128,6 +133,7 @@ export function usePreviewCanvas({
     const {
       width: renderWidth,
       height: renderHeight,
+      fps: renderFps,
       currentTime: stateTime,
       isPlaying: playing,
       layers: stateLayers,
@@ -269,6 +275,7 @@ export function usePreviewCanvas({
         layerCache.delete(id);
         matteCache.delete(id);
         underlayCache.delete(id);
+        releaseLayerEffectCanvas(id);
       }
     }
 
@@ -314,6 +321,8 @@ export function usePreviewCanvas({
           safeWidth,
           safeHeight,
           getMedia(layer.id),
+          renderTime,
+          renderFps,
         );
 
         context.filter = 'none';
@@ -366,6 +375,8 @@ export function usePreviewCanvas({
         safeWidth,
         safeHeight,
         getMedia(layer.id),
+        renderTime,
+        renderFps,
       );
 
       layerContext.restore();
@@ -414,6 +425,8 @@ export function usePreviewCanvas({
               safeWidth,
               safeHeight,
               getMedia(matte.id),
+              renderTime,
+              renderFps,
             );
 
             matteContext.restore();
