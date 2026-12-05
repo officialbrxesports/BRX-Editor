@@ -761,7 +761,35 @@ export default function Workspace({
           onUpdateEffect={(effectId, properties, propertyKeyframes) => {
             const layer = editor.selectedLayer;
             if (!layer || layer.locked) return;
-            editor.updateSelectedLayer({ effects: (layer.effects ?? []).map((effect) => effect.id === effectId ? { ...effect, properties, propertyKeyframes: propertyKeyframes ?? effect.propertyKeyframes } : effect) });
+            editor.updateLayers({
+              [layer.id]: {
+                effects: (layer.effects ?? []).map((effect) => effect.id === effectId ? { ...effect, properties, propertyKeyframes: propertyKeyframes ?? effect.propertyKeyframes } : effect),
+              },
+            });
+          }}
+          onEffectAction={(effectId, action) => {
+            const layer = editor.selectedLayer;
+            if (!layer || layer.locked) return;
+            const effects = [...(layer.effects ?? [])];
+            const index = effects.findIndex((effect) => effect.id === effectId);
+            if (index < 0) return;
+            if (action === 'reset') {
+              effects[index] = {
+                ...effects[index],
+                properties: getDefaultEffectProperties(effects[index].name),
+                propertyKeyframes: {},
+              };
+            } else if (action === 'duplicate') {
+              effects.splice(index + 1, 0, {
+                ...structuredClone(effects[index]),
+                id: crypto.randomUUID(),
+              });
+            } else {
+              const nextIndex = index + (action === 'move-up' ? -1 : 1);
+              if (nextIndex < 0 || nextIndex >= effects.length) return;
+              [effects[index], effects[nextIndex]] = [effects[nextIndex], effects[index]];
+            }
+            editor.updateSelectedLayer({ effects });
           }}
           onChange={editor.updateSelectedLayer}
           onLiveChange={(updates, keyframeProperties) => {

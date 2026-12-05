@@ -44,7 +44,7 @@ export const EFFECT_DEFINITIONS: Record<string, EffectDefinition> = {
       { key: 'Intensity', label: 'Intensity', type: 'number', default: 0.1, min: 0, max: 10, step: 0.1, decimals: 1 },
       { key: 'Glow Color', label: 'Glow Color', type: 'color', default: '#ffffff' },
       { key: 'Blend Mode', label: 'Blend Mode', type: 'enum', default: 'Solid Color', options: ['Solid Color', 'Normal', 'Add', 'Screen', 'Overlay'] },
-      { key: 'Smooth', label: 'Smooth', type: 'group', default: true, parameters: [
+      { key: 'Smooth Enabled', label: 'Smooth', type: 'group', default: true, parameters: [
         { key: 'Smooth', label: 'Smooth', type: 'toggle', default: true },
         { key: 'Smoothness', label: 'Smoothness', type: 'number', default: 0.5, min: 0, max: 1, step: 0.01, decimals: 2 },
         { key: 'Power', label: 'Power', type: 'number', default: 5, min: 0, max: 20, step: 0.1, decimals: 1 },

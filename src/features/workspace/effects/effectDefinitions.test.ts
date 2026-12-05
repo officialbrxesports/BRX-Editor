@@ -28,6 +28,7 @@ describe('effect definitions', () => {
       Intensity: 0.1,
       'Glow Color': '#ffffff',
       'Blend Mode': 'Solid Color',
+      'Smooth Enabled': true,
       Smooth: true,
       Smoothness: 0.5,
       Power: 5,
