@@ -11,6 +11,7 @@ import {
   VideoPool,
   type VideoPoolMediaKind,
 } from '../video/VideoPool';
+import { reportVideoSeek } from './renderStats';
 
 interface UsePreviewMediaOptions {
   layers: EditorLayerProperties[];
@@ -203,6 +204,7 @@ export function usePreviewMedia({
           !element.seeking &&
           Math.abs(element.currentTime - frameTime) > 0.001
         ) {
+          reportVideoSeek(isPlaying);
           pool.seek(source.layerId, frameTime);
         }
 
@@ -215,6 +217,7 @@ export function usePreviewMedia({
           !element.seeking &&
           drift > START_DRIFT_THRESHOLD
         ) {
+          reportVideoSeek(isPlaying);
           pool.seek(source.layerId, target);
         }
 
@@ -238,6 +241,7 @@ export function usePreviewMedia({
           now - lastCorrection >=
           PLAYBACK_CORRECTION_INTERVAL
         ) {
+          reportVideoSeek(isPlaying);
           pool.seek(source.layerId, target);
 
           lastCorrectionRef.current.set(

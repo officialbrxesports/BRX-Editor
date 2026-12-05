@@ -47,6 +47,7 @@ import {
   updatePreviewGuides,
 } from './guideSettings';
 import ContextMenu, { type ContextMenuItem } from '../../../components/common/ContextMenu';
+import { recordComponentRender } from './renderStats';
 
 type PreviewPanelProps = {
   width?: number;
@@ -165,6 +166,7 @@ export default function PreviewPanel({
   frameBlendingEnabled = false,
   motionBlurEnabled = false,
 }: PreviewPanelProps) {
+  recordComponentRender('preview');
   const [transparentGrid, setTransparentGrid] = useState(false);
 
   const [editingText, setEditingText] = useState<{

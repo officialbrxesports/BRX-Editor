@@ -1073,6 +1073,19 @@ p {
   color: #eee;
 }
 
+.settings-performance-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #999;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.settings-performance-toggle input {
+  accent-color: var(--accent);
+}
+
 /* =========================================================
    BUTTONS
 ========================================================= */

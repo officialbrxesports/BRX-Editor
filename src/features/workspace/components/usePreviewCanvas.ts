@@ -12,7 +12,13 @@ import {
 } from '../../../config';
 import type { EditorLayerProperties } from '../../project/project.types';
 import { applyGroupInheritance } from '../groupUtils';
-import { reportRenderTime } from './renderStats';
+import {
+  beginPerformanceFrame,
+  isPerformanceCaptureActive,
+  reportCanvasDrawTime,
+  reportPerformanceFrame,
+  reportRenderTime,
+} from './renderStats';
 import {
   getPreviewResolution,
   getResolutionFactor,
@@ -107,6 +113,7 @@ export function usePreviewCanvas({
   );
 
   const renderRef = useRef<() => void>(() => undefined);
+  const lastPresentedAtRef = useRef(0);
 
   // Size of the canvas on screen (CSS pixels). It changes only when the
   // viewer is resized or zoomed, never per frame.
@@ -166,6 +173,7 @@ export function usePreviewCanvas({
       return;
     }
 
+    const capturePerformance = isPerformanceCaptureActive();
     const safeWidth = Math.max(1, renderWidth);
     const safeHeight = Math.max(1, renderHeight);
 
@@ -315,6 +323,7 @@ export function usePreviewCanvas({
           motionBlur,
         );
 
+        const drawStartedAt = capturePerformance ? performance.now() : 0;
         drawLayerCanvas(
           context,
           layer,
@@ -326,6 +335,9 @@ export function usePreviewCanvas({
           renderFps,
           playing ? 640 : 960,
         );
+        if (capturePerformance) {
+          reportCanvasDrawTime(performance.now() - drawStartedAt);
+        }
 
         context.filter = 'none';
         context.globalCompositeOperation = 'source-over';
@@ -370,6 +382,7 @@ export function usePreviewCanvas({
         motionBlur,
       );
 
+      const drawStartedAt = capturePerformance ? performance.now() : 0;
       drawLayerCanvas(
         layerContext,
         layer,
@@ -381,6 +394,9 @@ export function usePreviewCanvas({
         renderFps,
         playing ? 640 : 960,
       );
+      if (capturePerformance) {
+        reportCanvasDrawTime(performance.now() - drawStartedAt);
+      }
 
       layerContext.restore();
 
@@ -421,6 +437,7 @@ export function usePreviewCanvas({
               0,
             );
 
+            const matteDrawStartedAt = capturePerformance ? performance.now() : 0;
             drawLayerCanvas(
               matteContext,
               matte,
@@ -432,6 +449,9 @@ export function usePreviewCanvas({
               renderFps,
               playing ? 640 : 960,
             );
+            if (capturePerformance) {
+              reportCanvasDrawTime(performance.now() - matteDrawStartedAt);
+            }
 
             matteContext.restore();
 
@@ -578,11 +598,23 @@ export function usePreviewCanvas({
     const minInterval = 1000 / PLAYBACK_MAX_FPS - 1;
 
     // Draws a frame and reports how long it took ("Frame Render Time").
-    const timedRender = () => {
+    const timedRender = (now: number) => {
+      beginPerformanceFrame();
       const started = performance.now();
 
       renderRef.current();
-      reportRenderTime(performance.now() - started);
+      const renderTimeMs = performance.now() - started;
+      reportRenderTime(renderTimeMs);
+      const lastPresentedAt = lastPresentedAtRef.current;
+      const frameIntervalMs = isPlaying && lastPresentedAt > 0
+        ? now - lastPresentedAt
+        : renderTimeMs;
+      const targetFrameMs = 1000 / Math.max(1, Math.min(fps, PLAYBACK_MAX_FPS));
+      const droppedFrames = isPlaying && lastPresentedAt > 0
+        ? Math.max(0, Math.floor(frameIntervalMs / targetFrameMs) - 1)
+        : 0;
+      reportPerformanceFrame(frameIntervalMs, renderTimeMs, droppedFrames);
+      lastPresentedAtRef.current = isPlaying ? now : 0;
     };
 
     const tick = (now: number) => {
@@ -595,7 +627,7 @@ export function usePreviewCanvas({
       if (isPlaying) {
         if (now - lastDraw >= minInterval) {
           lastDraw = now;
-          timedRender();
+          timedRender(now);
         }
 
         animationFrame = requestAnimationFrame(tick);
@@ -604,7 +636,7 @@ export function usePreviewCanvas({
 
       if (dirty) {
         dirty = false;
-        timedRender();
+        timedRender(now);
       }
     };
 
@@ -617,6 +649,7 @@ export function usePreviewCanvas({
   }, [
     width,
     height,
+    fps,
     viewWidth,
     resolutionVersion,
     currentTime,

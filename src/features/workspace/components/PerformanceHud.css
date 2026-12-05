@@ -1,0 +1,26 @@
+.performance-hud {
+  position: absolute;
+  z-index: 20;
+  top: 76px;
+  right: 286px;
+  display: grid;
+  gap: 4px;
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 8px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  color: var(--text);
+  font: 10px/1.35 var(--font-ui);
+  pointer-events: none;
+}
+
+.performance-hud strong {
+  color: var(--text-bright);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.performance-hud span {
+  overflow-wrap: anywhere;
+}

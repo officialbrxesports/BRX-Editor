@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -17,6 +18,12 @@ import { formatRelativeTime } from './utils/relativeTime';
 import { formatBytes, getStoredProjectBytes } from './utils/projectSize';
 import Workspace from './features/workspace/Workspace';
 import type { Project } from './features/project/project.types';
+import PerformanceBenchmarkControl from './features/workspace/components/PerformanceBenchmarkControl';
+import {
+  getPerformanceHudEnabled,
+  setPerformanceHudEnabled,
+  subscribePerformanceHud,
+} from './features/workspace/components/renderStats';
 
 import './App.css';
 
@@ -311,6 +318,10 @@ function App() {
     useState<Template[]>(readSavedTemplates);
 
   const [section, setSection] = useState<Section>('Home');
+  const performanceHudEnabled = useSyncExternalStore(
+    subscribePerformanceHud,
+    getPerformanceHudEnabled,
+  );
   const [search, setSearch] = useState('');
   const [sortNewest, setSortNewest] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
@@ -1329,6 +1340,23 @@ function App() {
                     <span>.brxproj — JSON-based project format</span>
                   </div>
                 </div>
+
+                <div className="settings-row">
+                  <div>
+                    <strong>Performance HUD</strong>
+                    <span>Show live preview and timeline measurements in the workspace</span>
+                  </div>
+                  <label className="settings-performance-toggle">
+                    <input
+                      type="checkbox"
+                      checked={performanceHudEnabled}
+                      onChange={(event) => setPerformanceHudEnabled(event.currentTarget.checked)}
+                    />
+                    <span>Enabled</span>
+                  </label>
+                </div>
+
+                {import.meta.env.DEV && <PerformanceBenchmarkControl />}
 
                 <div className="settings-row">
                   <div>

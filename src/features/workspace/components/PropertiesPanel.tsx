@@ -23,6 +23,7 @@ import {
 } from '../transformProperties';
 import NumberScrubField from './NumberScrubField';
 import './PropertiesExtras.css';
+import { recordComponentRender } from './renderStats';
 
 
 type PropertiesPanelProps = {
@@ -107,6 +108,7 @@ export default function PropertiesPanel({
   onResetProperty,
   onOpenGraphCanvas,
 }: PropertiesPanelProps) {
+  recordComponentRender('properties');
   const [scaleLinked, setScaleLinked] = useState(true);
   const [openSettingsFor, setOpenSettingsFor] = useState<string | null>(null);
   if (!selectedLayer) {

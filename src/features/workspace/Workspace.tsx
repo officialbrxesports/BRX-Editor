@@ -28,6 +28,7 @@ import { isTypingTarget } from '../../utils/shortcuts';
 import { deletePropertyKeyframes } from './transformProperties';
 import AssetStore from './components/AssetStore';
 import { getDefaultEffectProperties } from './effects/effectDefinitions';
+import PerformanceHud from './components/PerformanceHud';
 
 import './Workspace.css';
 import '../../styles/ae-theme.css';
@@ -912,6 +913,7 @@ export default function Workspace({
       </footer>
       {toast && <div className="workspace-toast" role="status" aria-live="polite">{toast}</div>}
       <WorkspaceMenus editor={editor} request={menuRequest} extras={menuExtras} notify={notify} onClose={closeMenu} />
+      <PerformanceHud />
     </main>
   );
 }

@@ -38,6 +38,7 @@ import TimelineRuler from './TimelineRuler';
 import GraphEditor from './GraphEditor';
 import type { GraphKeyframeTarget } from './GraphEditor';
 import { upsertKeyframeByFrame } from '../animation';
+import { recordComponentRender } from '../components/renderStats';
 import './timeline-ae.css';
 import './timeline-ae-footer.css';
 import './timeline-ae-layers.css';
@@ -254,6 +255,7 @@ export default function TimelineAe({
   onToggleFrameBlending,
   onToggleMotionBlur,
 }: TimelineAeProps) {
+  recordComponentRender('timeline');
   const [scrollLeft, setScrollLeft] = useState(0);
   const [hideShy, setHideShy] = useState(false);
   const [graphMode, setGraphMode] = useState(false);

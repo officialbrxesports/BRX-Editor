@@ -5,6 +5,10 @@ import {
   evaluateRangeProperty,
   parseColorChannels,
 } from '../animation';
+import {
+  isPerformanceCaptureActive,
+  reportEffectPassTime,
+} from '../components/renderStats';
 
 type EffectCanvas = {
   canvas: HTMLCanvasElement;
@@ -529,6 +533,8 @@ export function renderLayerEffects(
   let current = canvases.first;
   let target = canvases.second;
   for (const effect of effects) {
+    const capturePerformance = isPerformanceCaptureActive();
+    const effectStartedAt = capturePerformance ? performance.now() : 0;
     if (effect.name === 'Glow') {
       renderGlow(current, target, canvases.brightPass, canvases.blurred, effect, time, fps, scale);
       [current, target] = [target, current];
@@ -551,6 +557,9 @@ export function renderLayerEffects(
     } else if (effect.name === 'Glow Scan') {
       renderGlowScan(current, target, canvases.brightPass, canvases.blurred, effect, time, fps, scale);
       [current, target] = [target, current];
+    }
+    if (capturePerformance) {
+      reportEffectPassTime(effect.name, performance.now() - effectStartedAt);
     }
   }
 
