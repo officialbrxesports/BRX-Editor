@@ -24,7 +24,7 @@ import {
   getCanvasCompositeMode,
   getLayerCanvasFilter,
 } from './previewCanvas';
-import { releaseLayerEffectCanvas } from '../effects/effectsRenderer';
+import { pruneLayerEffectCanvases } from '../effects/effectsRenderer';
 
 interface UsePreviewCanvasOptions {
   width: number;
@@ -270,12 +270,13 @@ export function usePreviewCanvas({
       renderLayers.map((layer) => layer.id),
     );
 
+    pruneLayerEffectCanvases(activeIds);
+
     for (const id of layerCache.keys()) {
       if (!activeIds.has(id)) {
         layerCache.delete(id);
         matteCache.delete(id);
         underlayCache.delete(id);
-        releaseLayerEffectCanvas(id);
       }
     }
 
@@ -323,6 +324,7 @@ export function usePreviewCanvas({
           getMedia(layer.id),
           renderTime,
           renderFps,
+          playing ? 640 : 960,
         );
 
         context.filter = 'none';
@@ -377,6 +379,7 @@ export function usePreviewCanvas({
         getMedia(layer.id),
         renderTime,
         renderFps,
+        playing ? 640 : 960,
       );
 
       layerContext.restore();
@@ -427,6 +430,7 @@ export function usePreviewCanvas({
               getMedia(matte.id),
               renderTime,
               renderFps,
+              playing ? 640 : 960,
             );
 
             matteContext.restore();

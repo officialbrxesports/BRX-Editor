@@ -80,13 +80,22 @@ function getEffectCanvasSet(
   return canvases;
 }
 
-export function releaseLayerEffectCanvas(layerId: string): void {
-  layerEffectCanvases.delete(layerId);
+export function pruneLayerEffectCanvases(activeLayerIds: Set<string>): void {
+  for (const layerId of layerEffectCanvases.keys()) {
+    if (!activeLayerIds.has(layerId)) layerEffectCanvases.delete(layerId);
+  }
 }
 
 function getEnabledEffects(layer: EditorLayerProperties): LayerEffect[] {
   if (layer.effectsEnabled === false) return [];
   return (layer.effects ?? []).filter(
+    (effect) => effect.enabled !== false && supportedEffectNames.has(effect.name),
+  );
+}
+
+export function hasRenderableLayerEffects(layer: EditorLayerProperties): boolean {
+  if (layer.effectsEnabled === false) return false;
+  return (layer.effects ?? []).some(
     (effect) => effect.enabled !== false && supportedEffectNames.has(effect.name),
   );
 }
@@ -486,6 +495,7 @@ export function renderLayerEffects(
   time: number,
   fps: number,
   drawSource: (context: CanvasRenderingContext2D) => void,
+  maxBufferSide = EFFECT_BUFFER_MAX_SIDE,
 ): RenderedLayerEffects | undefined {
   const effects = getEnabledEffects(layer);
   if (effects.length === 0) return undefined;
@@ -495,7 +505,7 @@ export function renderLayerEffects(
   const [paddingX, paddingY] = getEffectPadding(layer, effects, time, fps);
   const paddedWidth = logicalWidth + paddingX * 2;
   const paddedHeight = logicalHeight + paddingY * 2;
-  const scale = Math.min(1, EFFECT_BUFFER_MAX_SIDE / Math.max(paddedWidth, paddedHeight));
+  const scale = Math.min(1, maxBufferSide / Math.max(paddedWidth, paddedHeight));
   const bufferWidth = Math.max(1, Math.ceil(paddedWidth * scale));
   const bufferHeight = Math.max(1, Math.ceil(paddedHeight * scale));
   const canvases = getEffectCanvasSet(layer.id, bufferWidth, bufferHeight);
