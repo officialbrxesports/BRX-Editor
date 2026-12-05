@@ -28,7 +28,7 @@ export type RenderedLayerEffects = {
 
 const EFFECT_BUFFER_MAX_SIDE = 960;
 const layerEffectCanvases = new Map<string, EffectCanvasSet>();
-const supportedEffectNames = new Set(['Glow', 'Light Streak']);
+const supportedEffectNames = new Set(['Glow', 'Light Streak', 'Glow Scan']);
 
 function getCanvas(canvas?: HTMLCanvasElement): EffectCanvas | undefined {
   const resolvedCanvas = canvas ?? document.createElement('canvas');
@@ -101,6 +101,36 @@ export function getLightStreakScale(stretch: number): number {
   return 1 + Math.max(0, Math.min(12, stretch)) * (11 / 12);
 }
 
+export function getGlowScanMask(
+  red: number,
+  green: number,
+  blue: number,
+  alpha: number,
+  channel: string,
+  threshold: number,
+  smooth: boolean,
+  smoothness: number,
+  power: number,
+): number {
+  const channelValue = channel === 'Red'
+    ? red / 255
+    : channel === 'Green'
+      ? green / 255
+      : channel === 'Blue'
+        ? blue / 255
+        : channel === 'Alpha'
+          ? alpha
+          : (red * 0.2126 + green * 0.7152 + blue * 0.0722) / 255;
+  const safeThreshold = Math.max(0, Math.min(1, threshold));
+  if (!smooth) return channelValue >= safeThreshold ? 1 : 0;
+
+  const softness = Math.max(0, Math.min(1, smoothness));
+  if (softness === 0) return channelValue >= safeThreshold ? 1 : 0;
+  const ramp = Math.max(0, Math.min(1, (channelValue - safeThreshold) / softness));
+  const softenedRamp = ramp * ramp * (3 - 2 * ramp);
+  return Math.pow(softenedRamp, Math.max(0.01, power));
+}
+
 function getNumericValue(
   effect: LayerEffect,
   key: string,
@@ -111,6 +141,21 @@ function getNumericValue(
   const value = effect.properties[key];
   const baseValue = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
   return evaluateProperty(effect.propertyKeyframes?.[key] ?? [], time, baseValue, fps);
+}
+
+function getEnumValue(
+  effect: LayerEffect,
+  key: string,
+  options: string[],
+  time: number,
+  fps: number,
+  fallback: string,
+): string {
+  const value = effect.properties[key];
+  const baseValue = typeof value === 'string' && options.includes(value) ? value : fallback;
+  const baseIndex = Math.max(0, options.indexOf(baseValue));
+  const animatedIndex = evaluateProperty(effect.propertyKeyframes?.[key] ?? [], time, baseIndex, fps);
+  return options[Math.max(0, Math.min(options.length - 1, Math.round(animatedIndex)))] ?? fallback;
 }
 
 function getRangeValue(
@@ -311,6 +356,97 @@ function renderLightStreak(
   compositeEffectPass(source, target, blurred, intensity);
 }
 
+function renderGlowScan(
+  source: EffectCanvas,
+  target: EffectCanvas,
+  brightPass: EffectCanvas,
+  blurred: EffectCanvas,
+  effect: LayerEffect,
+  time: number,
+  fps: number,
+  scale: number,
+): void {
+  const channel = getEnumValue(
+    effect,
+    'Channel',
+    ['Luminance', 'Red', 'Green', 'Blue', 'Alpha'],
+    time,
+    fps,
+    'Luminance',
+  );
+  const threshold = getNumericValue(effect, 'Threshold', time, fps, 0.1);
+  const radius = Math.max(0, getNumericValue(effect, 'Radius', time, fps, 1.17));
+  const scattering = Math.max(0, getNumericValue(effect, 'Scattering', time, fps, 7.94));
+  const intensity = Math.max(0, getNumericValue(effect, 'Intensity', time, fps, 0.1));
+  const color = parseColorChannels(getColorValue(effect, 'Glow Color', time, fps, '#ffffff'));
+  const smoothEnabled = getBooleanValue(effect, 'Smooth Enabled', time, fps, true);
+  const smooth = smoothEnabled && getBooleanValue(effect, 'Smooth', time, fps, true);
+  const smoothness = getNumericValue(effect, 'Smoothness', time, fps, 0.5);
+  const power = getNumericValue(effect, 'Power', time, fps, 5);
+  const blendMode = getEnumValue(
+    effect,
+    'Blend Mode',
+    ['Solid Color', 'Normal', 'Add', 'Screen', 'Overlay'],
+    time,
+    fps,
+    'Solid Color',
+  );
+  const { width, height } = source.canvas;
+  const sourcePixels = source.context.getImageData(0, 0, width, height);
+  const brightPixels = brightPass.context.createImageData(width, height);
+
+  for (let index = 0; index < sourcePixels.data.length; index += 4) {
+    const alpha = sourcePixels.data[index + 3] / 255;
+    const channelMask = getGlowScanMask(
+      sourcePixels.data[index],
+      sourcePixels.data[index + 1],
+      sourcePixels.data[index + 2],
+      alpha,
+      channel,
+      threshold,
+      smooth,
+      smoothness,
+      power,
+    );
+    const mask = channelMask * (channel === 'Alpha' ? 1 : alpha);
+
+    brightPixels.data[index] = color[0];
+    brightPixels.data[index + 1] = color[1];
+    brightPixels.data[index + 2] = color[2];
+    brightPixels.data[index + 3] = Math.round(mask * 255);
+  }
+
+  brightPass.context.putImageData(brightPixels, 0, 0);
+  drawBlurredPass(blurred, brightPass, (radius + scattering) * scale);
+
+  const compositeMode: GlobalCompositeOperation = blendMode === 'Solid Color'
+    ? 'source-atop'
+    : blendMode === 'Normal'
+      ? 'source-over'
+      : blendMode === 'Add'
+        ? 'lighter'
+        : blendMode === 'Screen'
+          ? 'screen'
+          : 'overlay';
+  const { width: canvasWidth, height: canvasHeight } = source.canvas;
+  target.context.clearRect(0, 0, canvasWidth, canvasHeight);
+  target.context.drawImage(source.canvas, 0, 0);
+  if (intensity > 0) {
+    target.context.save();
+    target.context.globalCompositeOperation = compositeMode;
+    const fullPasses = Math.floor(intensity);
+    const partialPass = intensity - fullPasses;
+    for (let pass = 0; pass < fullPasses; pass += 1) {
+      target.context.drawImage(blurred.canvas, 0, 0);
+    }
+    if (partialPass > 0) {
+      target.context.globalAlpha = partialPass;
+      target.context.drawImage(blurred.canvas, 0, 0);
+    }
+    target.context.restore();
+  }
+}
+
 function getEffectPadding(
   layer: EditorLayerProperties,
   effects: LayerEffect[],
@@ -333,6 +469,12 @@ function getEffectPadding(
         Math.ceil(blur * 3 + (layer.width * (stretch - 1)) / 2),
       );
       paddingY = Math.max(paddingY, Math.ceil(blur * 3));
+    } else if (effect.name === 'Glow Scan') {
+      const blur = Math.max(0, getNumericValue(effect, 'Radius', time, fps, 1.17))
+        + Math.max(0, getNumericValue(effect, 'Scattering', time, fps, 7.94));
+      const pad = Math.ceil(blur * 3);
+      paddingX = Math.max(paddingX, pad);
+      paddingY = Math.max(paddingY, pad);
     }
   }
 
@@ -395,6 +537,9 @@ export function renderLayerEffects(
         paddingX,
         paddingY,
       );
+      [current, target] = [target, current];
+    } else if (effect.name === 'Glow Scan') {
+      renderGlowScan(current, target, canvases.brightPass, canvases.blurred, effect, time, fps, scale);
       [current, target] = [target, current];
     }
   }
