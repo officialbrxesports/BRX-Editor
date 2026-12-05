@@ -1302,6 +1302,7 @@ button:disabled {
 }
 
 .ae-effect-param {
+  position: relative;
   min-height: 38px;
   display: grid;
   grid-template-columns: 58px minmax(0, 1fr) minmax(86px, 42%);
@@ -1327,6 +1328,65 @@ button:disabled {
   flex: 0 0 24px;
   width: 24px;
   height: 28px;
+}
+
+.ae-effect-keyframe-popover {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% - 1px);
+  left: 52px;
+  width: 220px;
+  display: grid;
+  gap: 7px;
+  padding: 9px;
+  border: 1px solid var(--border-light);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.ae-effect-keyframe-popover strong {
+  color: var(--text-bright);
+}
+
+.ae-effect-keyframe-popover label {
+  display: grid;
+  gap: 4px;
+}
+
+.ae-effect-keyframe-popover select {
+  width: 100%;
+  padding: 4px;
+  border: 1px solid var(--border-light);
+  background: var(--panel-dark);
+  color: var(--text);
+}
+
+.ae-effect-keyframe-popover button {
+  min-height: 26px;
+  border: 1px solid var(--border-light);
+  background: var(--panel-header);
+  color: var(--text);
+  text-align: left;
+  padding: 0 7px;
+  cursor: pointer;
+}
+
+.ae-effect-keyframe-popover button:hover:not(:disabled) {
+  color: var(--text-bright);
+  border-color: var(--accent);
+}
+
+.ae-effect-keyframe-popover button.is-danger {
+  color: var(--layer-red);
+}
+
+.ae-effect-keyframe-navigation {
+  display: flex;
+  gap: 6px;
+}
+
+.ae-effect-keyframe-navigation button {
+  flex: 1;
 }
 
 .ae-effect-param .number-scrub-field {

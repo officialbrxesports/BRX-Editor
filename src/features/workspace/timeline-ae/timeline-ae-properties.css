@@ -132,6 +132,18 @@
   box-shadow: 0 0 0 1px #fff, 0 0 0 3px #17191d, 0 0 0 4px #5aaaff;
 }
 
+.tl-keyframe.tl-effect-keyframe {
+  border-color: var(--panel-dark);
+  background: var(--value-blue);
+  box-shadow: 0 0 0 1px var(--value-blue);
+  cursor: pointer;
+}
+
+.tl-keyframe.tl-effect-keyframe.is-playhead {
+  background: var(--text-bright);
+  box-shadow: 0 0 0 1px var(--panel-dark), 0 0 0 2px var(--text-bright);
+}
+
 .tl-keyframe.is-hold {
   border-radius: 1px;
   transform: translateX(-50%);

@@ -2052,6 +2052,31 @@ export default function TimelineRows({
                       />;
                       }),
                     )}
+                    {(layer.effects ?? []).flatMap((effect, effectIndex) =>
+                      Object.entries(effect.propertyKeyframes ?? {}).flatMap(([parameterKey, keyframes], parameterIndex) =>
+                        keyframes.map((keyframe) => {
+                          const isPlayheadKeyframe = Math.abs(keyframe.time - currentTime) <= Math.max(0.001, 0.5 / Math.max(1, fps));
+                          return <button
+                            type="button"
+                            className={`tl-keyframe tl-effect-keyframe ${isPlayheadKeyframe ? 'is-playhead' : ''}`}
+                            style={{
+                              left: `${(keyframe.time - start) * pixelsPerSecond}px`,
+                              top: `${2 + ((effectIndex * 3 + parameterIndex) % 3) * 5}px`,
+                            }}
+                            key={`${effect.id}:${parameterKey}:${keyframe.id}`}
+                            title={`${effect.name} · ${parameterKey} · ${keyframe.time.toFixed(2)}s`}
+                            aria-label={`${effect.name} ${parameterKey} keyframe at ${keyframe.time.toFixed(2)} seconds`}
+                            aria-current={isPlayheadKeyframe ? 'time' : undefined}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onSelectLayer(layer.id);
+                              onSeekTime(keyframe.time);
+                            }}
+                          />;
+                        }),
+                      ),
+                    )}
                   </span>
                   <span
                     className="tl-layer-edge tl-layer-edge-left"

@@ -30,6 +30,7 @@ type GraphEditorProps = {
   viewportWidth: number;
   height: number;
   selected: GraphKeyframeTarget[];
+  propertyLabels?: Partial<Record<AnimatedPropertyName, string>>;
   onSelect: (targets: GraphKeyframeTarget[]) => void;
   onBeginEdit: () => void;
   onUpdateKeyframe: (
@@ -100,6 +101,7 @@ export default function GraphEditor({
   viewportWidth,
   height,
   selected,
+  propertyLabels = {},
   onSelect,
   onBeginEdit,
   onUpdateKeyframe,
@@ -135,6 +137,10 @@ export default function GraphEditor({
       !onlySelected ||
       selected.some((target) => target.propertyName === name)
     );
+  });
+  const getStyle = (name: AnimatedPropertyName) => ({
+    ...styleOf(name),
+    label: propertyLabels[name] ?? styleOf(name).label,
   });
 
   // The curves, sampled about every 2 pixels.
@@ -441,7 +447,7 @@ export default function GraphEditor({
                 key={curve.name}
                 d={pathOf(curve)}
                 className="graph-curve"
-                style={{ stroke: styleOf(curve.name).color }}
+                style={{ stroke: getStyle(curve.name).color }}
               />
             ) : null,
           )}
@@ -466,11 +472,11 @@ export default function GraphEditor({
                       y={yOf(keyframe.value) - 4}
                       width={8}
                       height={8}
-                      style={{ stroke: styleOf(curve.name).color }}
+                      style={{ stroke: getStyle(curve.name).color }}
                       onPointerDown={(event) => beginDrag(event, target)}
                     >
                       <title>
-                        {styleOf(curve.name).label} · {keyframe.time.toFixed(2)}s ·{' '}
+                        {getStyle(curve.name).label} · {keyframe.time.toFixed(2)}s ·{' '}
                         {formatValue(keyframe.value)}
                       </title>
                     </rect>
@@ -560,15 +566,15 @@ export default function GraphEditor({
             type="button"
             key={name}
             className={'graph-chip' + (hidden.includes(name) ? ' is-off' : '')}
-            title={'Show or hide ' + styleOf(name).label}
+            title={'Show or hide ' + getStyle(name).label}
             onClick={() =>
               setHidden((list) =>
                 list.includes(name) ? list.filter((item) => item !== name) : [...list, name],
               )
             }
           >
-            <i style={{ background: styleOf(name).color }} />
-            {styleOf(name).label}
+            <i style={{ background: getStyle(name).color }} />
+            {getStyle(name).label}
           </button>
         ))}
       </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Keyframe } from '../project/project.types';
-import { cubicBezierProgress, evaluateProperty, normalizeKeyframesByFrame, upsertKeyframeByFrame } from './animation';
+import { cubicBezierProgress, evaluateColorProperty, evaluateProperty, evaluateRangeProperty, normalizeKeyframesByFrame, upsertKeyframeByFrame } from './animation';
 
 const keyframes = (
   interpolation: Keyframe['interpolation'] = 'linear',
@@ -80,5 +80,46 @@ describe('frame-grid keyframes', () => {
     ], 30);
     expect(loaded).toHaveLength(1);
     expect(loaded[0]).toMatchObject({ id: 'last', value: 9, interpolation: 'ease-out' });
+  });
+
+  it('evaluates a range as one keyframe group and preserves both endpoints', () => {
+    const rangeKeyframes: Keyframe[] = [
+      { id: 'start', time: 0, value: 0.2, endValue: 0.8, interpolation: 'ease-in' },
+      { id: 'end', time: 1, value: 0.6, endValue: 1, interpolation: 'ease-in' },
+    ];
+
+    const midpoint = evaluateRangeProperty(rangeKeyframes, 0.5, [0.3, 1]);
+    expect(midpoint[0]).toBeCloseTo(0.3);
+    expect(midpoint[1]).toBeCloseTo(0.85);
+    expect(evaluateRangeProperty(rangeKeyframes, -1, [0.3, 1])).toEqual([0.2, 0.8]);
+  });
+
+  it('updates both range endpoints in one frame-snapped keyframe', () => {
+    const first = upsertKeyframeByFrame([], {
+      id: 'first',
+      time: 0.5,
+      value: 0.2,
+      endValue: 0.8,
+      interpolation: 'linear',
+    }, 30);
+    const updated = upsertKeyframeByFrame(first, {
+      id: 'new-id',
+      time: 0.50001,
+      value: 0.3,
+      endValue: 0.9,
+      interpolation: 'linear',
+    }, 30);
+
+    expect(updated).toHaveLength(1);
+    expect(updated[0]).toMatchObject({ id: 'first', value: 0.3, endValue: 0.9, time: 0.5 });
+  });
+
+  it('evaluates a color from one keyframe group using the shared interpolation engine', () => {
+    const colorKeyframes: Keyframe[] = [
+      { id: 'black', time: 0, value: 0, endValue: 0, thirdValue: 0, interpolation: 'linear' },
+      { id: 'white', time: 1, value: 255, endValue: 255, thirdValue: 255, interpolation: 'linear' },
+    ];
+
+    expect(evaluateColorProperty(colorKeyframes, 0.5, '#000000')).toBe('#808080');
   });
 });

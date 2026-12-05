@@ -48,17 +48,19 @@ import MaterialIcon from './MaterialIcon';
 import InfoReadout from './InfoReadout';
 import NumberScrubField from './NumberScrubField';
 import { EFFECT_DEFINITIONS, type EffectParameter } from '../effects/effectDefinitions';
-import { evaluateProperty, frameNumber, snapTimeToFrame, upsertKeyframeByFrame } from '../animation';
+import { evaluateColorProperty, evaluateProperty, evaluateRangeProperty, frameNumber, parseColorChannels, snapTimeToFrame, upsertKeyframeByFrame } from '../animation';
 
 type EffectStackAction = 'reset' | 'duplicate' | 'move-up' | 'move-down';
 
 type AppliedEffectProps = {
+  layerId: string;
   effect: LayerEffect;
   locked: boolean;
   expanded: boolean;
   menuOpen: boolean;
   currentTime: number;
   fps: number;
+  onSeekTime: (time: number) => void;
   onToggleExpanded: () => void;
   onToggleMenu: () => void;
   onAction: (action: EffectStackAction) => void;
@@ -70,11 +72,13 @@ type AppliedEffectProps = {
 
 function AppliedEffect({
   effect,
+  layerId,
   locked,
   expanded,
   menuOpen,
   currentTime,
   fps,
+  onSeekTime,
   onToggleExpanded,
   onToggleMenu,
   onAction,
@@ -138,10 +142,12 @@ function AppliedEffect({
             <EffectParameterControl
               key={parameter.key}
               parameter={parameter}
+              layerId={layerId}
               effect={effect}
               disabled={locked}
               currentTime={currentTime}
               fps={fps}
+              onSeekTime={onSeekTime}
               onUpdate={onUpdateEffect}
               onBeginEdit={onBeginEdit}
             />
@@ -159,41 +165,175 @@ function AppliedEffect({
 
 type EffectParameterControlProps = {
   parameter: EffectParameter;
+  layerId: string;
   effect: LayerEffect;
   disabled: boolean;
   currentTime: number;
   fps: number;
+  onSeekTime: (time: number) => void;
   onUpdate: AppliedEffectProps['onUpdateEffect'];
   onBeginEdit: () => () => void;
 };
 
 function EffectParameterControl({
   parameter,
+  layerId,
   effect,
   disabled,
   currentTime,
   fps,
+  onSeekTime,
   onUpdate,
   onBeginEdit,
 }: EffectParameterControlProps) {
   const colorInputRef = useRef<HTMLInputElement>(null);
+  const colorEditStartedRef = useRef(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const value = effect.properties[parameter.key] ?? parameter.default;
   const keyframes = effect.propertyKeyframes?.[parameter.key] ?? [];
   const playheadFrame = frameNumber(snapTimeToFrame(currentTime, fps), fps);
-  const hasAtPlayhead = keyframes.some((keyframe) => frameNumber(keyframe.time, fps) === playheadFrame);
+  const keyframeAtPlayhead = keyframes.find((keyframe) => frameNumber(keyframe.time, fps) === playheadFrame);
+  const hasAtPlayhead = keyframeAtPlayhead !== undefined;
+  const canAnimate = parameter.type !== 'group';
+  const numericFallback = (() => {
+    if (parameter.type === 'number') return typeof value === 'number' ? value : parameter.default;
+    if (parameter.type === 'range') return typeof value === 'number' ? value : parameter.default[0];
+    if (parameter.type === 'toggle') return value ? 1 : 0;
+    if (parameter.type === 'enum') return Math.max(0, parameter.options.indexOf(String(value)));
+    return 0;
+  })();
+  const evaluatedNumericValue = evaluateProperty(keyframes, currentTime, numericFallback, fps);
+  const baseColorValue = parameter.type === 'color' && typeof value === 'string' ? value : '#ffffff';
+  const evaluatedColorValue = parameter.type === 'color'
+    ? evaluateColorProperty(keyframes, currentTime, baseColorValue, fps)
+    : baseColorValue;
+  const rangeEndValue = parameter.type === 'range' ? effect.properties[parameter.endKey] : undefined;
+  const evaluatedRangeValue = parameter.type === 'range'
+    ? evaluateRangeProperty(
+      keyframes,
+      currentTime,
+      [
+        typeof value === 'number' ? value : parameter.default[0],
+        typeof rangeEndValue === 'number' ? rangeEndValue : parameter.default[1],
+      ],
+      fps,
+    )
+    : undefined;
   const updateValue = (key: string, next: number | boolean | string) => onUpdate({ ...effect.properties, [key]: next });
-  const toggleKeyframe = () => {
+  const saveKeyframes = (nextFrames: Keyframe[]) => onUpdate(effect.properties, {
+    ...effect.propertyKeyframes,
+    [parameter.key]: nextFrames,
+  });
+  const updateAnimatedNumber = (next: number, endValue?: number) => {
+    if (keyframes.length === 0) {
+      const properties = { ...effect.properties, [parameter.key]: next };
+      if (parameter.type === 'range' && typeof endValue === 'number') properties[parameter.endKey] = endValue;
+      onUpdate(properties);
+      return;
+    }
+    const currentKeyframe = keyframeAtPlayhead;
+    saveKeyframes(upsertKeyframeByFrame(keyframes, {
+      ...currentKeyframe,
+      id: currentKeyframe?.id ?? crypto.randomUUID(),
+      time: currentTime,
+      value: next,
+      ...(parameter.type === 'range' && typeof endValue === 'number' ? { endValue } : {}),
+      interpolation: currentKeyframe?.interpolation ?? (parameter.type === 'enum' || parameter.type === 'toggle' ? 'hold' : 'linear'),
+    }, fps));
+  };
+  const updateAnimatedColor = (nextColor: string) => {
+    if (keyframes.length === 0) {
+      updateValue(parameter.key, nextColor);
+      return;
+    }
+    const channels = parseColorChannels(nextColor);
+    saveKeyframes(upsertKeyframeByFrame(keyframes, {
+      ...keyframeAtPlayhead,
+      id: keyframeAtPlayhead?.id ?? crypto.randomUUID(),
+      time: currentTime,
+      value: channels[0],
+      endValue: channels[1],
+      thirdValue: channels[2],
+      interpolation: keyframeAtPlayhead?.interpolation ?? 'linear',
+    }, fps));
+  };
+  const beginColorEdit = () => {
+    if (colorEditStartedRef.current) return;
     onBeginEdit();
-    const nextFrames = hasAtPlayhead
-      ? keyframes.filter((keyframe) => frameNumber(keyframe.time, fps) !== playheadFrame)
-      : upsertKeyframeByFrame(keyframes, {
+    colorEditStartedRef.current = true;
+  };
+  const finishColorEdit = () => {
+    colorEditStartedRef.current = false;
+  };
+  const toggleKeyframe = () => {
+    if (!canAnimate) return;
+    onBeginEdit();
+    if (hasAtPlayhead) {
+      saveKeyframes(keyframes.filter((keyframe) => frameNumber(keyframe.time, fps) !== playheadFrame));
+      return;
+    }
+    const colorChannels = parseColorChannels(evaluatedColorValue);
+    saveKeyframes(upsertKeyframeByFrame(keyframes, {
         id: crypto.randomUUID(),
         time: currentTime,
-        value: typeof value === 'number' ? value : 0,
-        interpolation: 'linear',
-      }, fps);
-    onUpdate(effect.properties, { ...effect.propertyKeyframes, [parameter.key]: nextFrames });
+        value: parameter.type === 'range'
+          ? evaluatedRangeValue?.[0] ?? parameter.default[0]
+          : parameter.type === 'color'
+            ? colorChannels[0]
+            : evaluatedNumericValue,
+        ...(parameter.type === 'range' ? { endValue: evaluatedRangeValue?.[1] ?? parameter.default[1] } : {}),
+        ...(parameter.type === 'color' ? {
+          endValue: colorChannels[1],
+          thirdValue: colorChannels[2],
+        } : {}),
+        interpolation: parameter.type === 'enum' || parameter.type === 'toggle' ? 'hold' : 'linear',
+      }, fps));
   };
+  const updateInterpolation = (interpolation: Keyframe['interpolation']) => {
+    if (!keyframeAtPlayhead) return;
+    onBeginEdit();
+    saveKeyframes(keyframes.map((keyframe) => frameNumber(keyframe.time, fps) === playheadFrame
+      ? { ...keyframe, interpolation }
+      : keyframe));
+  };
+  const renderKeyframeSettings = () => settingsOpen && (
+    <div className="ae-effect-keyframe-popover">
+      <strong>{parameter.label} Keyframes</strong>
+      <label>
+        Interpolation
+        <select
+          value={keyframeAtPlayhead?.interpolation ?? 'linear'}
+          disabled={disabled || !keyframeAtPlayhead}
+          onChange={(event) => updateInterpolation(event.currentTarget.value as Keyframe['interpolation'])}
+        >
+          {['linear', 'hold', 'ease-in', 'ease-out', 'ease-in-out', 'bounce', 'elastic'].map((interpolation) => (
+            <option key={interpolation} value={interpolation}>{interpolation}</option>
+          ))}
+        </select>
+      </label>
+      <div className="ae-effect-keyframe-navigation">
+        <button type="button" disabled={disabled || keyframes.length === 0} onClick={() => {
+          const previous = [...keyframes].filter((keyframe) => keyframe.time < currentTime).sort((a, b) => b.time - a.time)[0];
+          if (previous) onSeekTime(previous.time);
+        }}>Previous</button>
+        <button type="button" disabled={disabled || keyframes.length === 0} onClick={() => {
+          const next = [...keyframes].filter((keyframe) => keyframe.time > currentTime).sort((a, b) => a.time - b.time)[0];
+          if (next) onSeekTime(next.time);
+        }}>Next</button>
+      </div>
+      <button type="button" disabled={disabled || keyframes.length === 0} onClick={() => {
+        window.dispatchEvent(new CustomEvent('brx-open-effect-graph-canvas', {
+          detail: { layerId, effectId: effect.id, parameterKey: parameter.key, label: parameter.label },
+        }));
+      }}>Open in Graph Canvas</button>
+      <button type="button" className="is-danger" disabled={disabled || keyframes.length === 0} onClick={() => {
+        if (window.confirm(`Delete all ${parameter.label} keyframes?`)) {
+          onBeginEdit();
+          saveKeyframes([]);
+        }
+      }}>Delete all keyframes</button>
+    </div>
+  );
   const renderKeyframeControls = () => (
     <div className="ae-effect-param-tools">
       <button
@@ -201,14 +341,23 @@ function EffectParameterControl({
         className={`ae-effect-keyframe ${keyframes.length ? 'is-active' : ''}`}
         title={hasAtPlayhead ? 'Delete keyframe at playhead' : 'Add keyframe at playhead'}
         aria-label={hasAtPlayhead ? `Delete ${parameter.label} keyframe at playhead` : `Add ${parameter.label} keyframe`}
-        disabled={disabled}
+        disabled={disabled || !canAnimate}
         onClick={toggleKeyframe}
       >
         <Timer size={15} />
       </button>
-      <button type="button" className="ae-effect-parameter-settings" title={`${parameter.label} keyframe settings`} aria-label={`${parameter.label} keyframe settings`} disabled={disabled}>
+      <button
+        type="button"
+        className="ae-effect-parameter-settings"
+        title={`${parameter.label} keyframe settings`}
+        aria-label={`${parameter.label} keyframe settings`}
+        aria-expanded={settingsOpen}
+        disabled={disabled || !canAnimate}
+        onClick={() => setSettingsOpen((open) => !open)}
+      >
         <Settings size={14} />
       </button>
+      {renderKeyframeSettings()}
     </div>
   );
 
@@ -236,10 +385,12 @@ function EffectParameterControl({
             <EffectParameterControl
               key={child.key}
               parameter={child}
+              layerId={layerId}
               effect={effect}
               disabled={disabled}
               currentTime={currentTime}
               fps={fps}
+              onSeekTime={onSeekTime}
               onUpdate={onUpdate}
               onBeginEdit={onBeginEdit}
             />
@@ -250,14 +401,15 @@ function EffectParameterControl({
   }
 
   if (parameter.type === 'toggle') {
-    const checked = Boolean(value);
+    const checked = keyframes.length ? evaluatedNumericValue >= 0.5 : Boolean(value);
     return (
       <div className="ae-effect-param">
         {renderKeyframeControls()}
         <span className="ae-effect-param-label">{parameter.label}</span>
         <button type="button" className="ae-effect-value-button" aria-pressed={checked} disabled={disabled} onClick={() => {
           onBeginEdit();
-          updateValue(parameter.key, !checked);
+          if (keyframes.length) updateAnimatedNumber(checked ? 0 : 1);
+          else updateValue(parameter.key, !checked);
         }}>
           {checked ? 'On' : 'Off'}
         </button>
@@ -266,7 +418,7 @@ function EffectParameterControl({
   }
 
   if (parameter.type === 'color') {
-    const color = typeof value === 'string' ? value : parameter.default;
+    const color = evaluatedColorValue;
     const pickColor = async () => {
       const eyeDropperWindow = window as Window & {
         EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> };
@@ -274,8 +426,9 @@ function EffectParameterControl({
       if (eyeDropperWindow.EyeDropper) {
         try {
           const picked = await new eyeDropperWindow.EyeDropper().open();
-          onBeginEdit();
-          updateValue(parameter.key, picked.sRGBHex);
+          beginColorEdit();
+          updateAnimatedColor(picked.sRGBHex);
+          finishColorEdit();
         } catch (error) {
           if (error instanceof DOMException && error.name === 'AbortError') return;
           colorInputRef.current?.click();
@@ -290,29 +443,33 @@ function EffectParameterControl({
         <span className="ae-effect-param-label">{parameter.label}</span>
         <span className="ae-effect-color-control">
           <input type="color" value={color} disabled={disabled} aria-label={`${parameter.label} color`} onChange={(event) => {
-            onBeginEdit();
-            updateValue(parameter.key, event.currentTarget.value);
-          }} />
+            beginColorEdit();
+            updateAnimatedColor(event.currentTarget.value);
+          }} onBlur={finishColorEdit} />
           <button type="button" title="Pick color from preview" aria-label={`Pick ${parameter.label} from preview`} disabled={disabled} onClick={() => void pickColor()}>
             <Pipette size={15} />
           </button>
           <input ref={colorInputRef} className="ae-effect-native-color-picker" type="color" value={color} tabIndex={-1} aria-hidden="true" onChange={(event) => {
-            onBeginEdit();
-            updateValue(parameter.key, event.currentTarget.value);
-          }} />
+            beginColorEdit();
+            updateAnimatedColor(event.currentTarget.value);
+          }} onBlur={finishColorEdit} />
         </span>
       </div>
     );
   }
 
   if (parameter.type === 'enum') {
+    const selectedOption = keyframes.length
+      ? parameter.options[Math.max(0, Math.min(parameter.options.length - 1, Math.round(evaluatedNumericValue)))] ?? parameter.options[0]
+      : String(value);
     return (
       <div className="ae-effect-param">
         {renderKeyframeControls()}
         <span className="ae-effect-param-label">{parameter.label}</span>
-        <select className="ae-effect-enum" value={String(value)} disabled={disabled} aria-label={parameter.label} onChange={(event) => {
+        <select className="ae-effect-enum" value={selectedOption} disabled={disabled} aria-label={parameter.label} onChange={(event) => {
           onBeginEdit();
-          updateValue(parameter.key, event.currentTarget.value);
+          if (keyframes.length) updateAnimatedNumber(parameter.options.indexOf(event.currentTarget.value));
+          else updateValue(parameter.key, event.currentTarget.value);
         }}>
           {parameter.options.map((option) => <option key={option}>{option}</option>)}
         </select>
@@ -322,12 +479,6 @@ function EffectParameterControl({
 
   const decimals = parameter.decimals ?? 1;
   const formatValue = (number: number) => number.toFixed(decimals);
-  const evaluatedValue = evaluateProperty(
-    keyframes,
-    currentTime,
-    typeof value === 'number' ? value : parameter.type === 'range' ? parameter.default[0] : parameter.default,
-    fps,
-  );
   const numberControl = (key: string, label: string, number: number) => (
     <NumberScrubField
       label={label}
@@ -338,20 +489,30 @@ function EffectParameterControl({
       rate={parameter.step ?? 0.1}
       disabled={disabled}
       onBeginEdit={onBeginEdit}
-      onChange={(next) => updateValue(key, next)}
+      onChange={(next) => {
+        if (parameter.type === 'range') {
+          const currentRange = evaluatedRangeValue ?? parameter.default;
+          updateAnimatedNumber(
+            key === parameter.key ? next : currentRange[0],
+            key === parameter.endKey ? next : currentRange[1],
+          );
+        } else {
+          updateAnimatedNumber(next);
+        }
+      }}
     />
   );
 
   if (parameter.type === 'range') {
-    const endValue = effect.properties[parameter.endKey] ?? parameter.default[1];
+    const currentRange = evaluatedRangeValue ?? parameter.default;
     return (
       <div className="ae-effect-param ae-effect-param-range">
         {renderKeyframeControls()}
         <span className="ae-effect-param-label">{parameter.label}</span>
         <span className="ae-effect-range-values">
-          {numberControl(parameter.key, `${parameter.label} minimum`, evaluatedValue)}
+          {numberControl(parameter.key, `${parameter.label} minimum`, currentRange[0])}
           <span aria-hidden="true">—</span>
-          {numberControl(parameter.endKey, `${parameter.label} maximum`, typeof endValue === 'number' ? endValue : parameter.default[1])}
+          {numberControl(parameter.endKey, `${parameter.label} maximum`, currentRange[1])}
         </span>
       </div>
     );
@@ -361,7 +522,7 @@ function EffectParameterControl({
     <div className="ae-effect-param">
       {renderKeyframeControls()}
       <span className="ae-effect-param-label">{parameter.label}</span>
-      {numberControl(parameter.key, parameter.label, evaluatedValue)}
+      {numberControl(parameter.key, parameter.label, evaluatedNumericValue)}
     </div>
   );
 }
@@ -1197,12 +1358,14 @@ export function RightPanelStack({
                     ) : selectedLayer.effects?.map((effect) => (
                       <AppliedEffect
                         key={effect.id}
+                        layerId={selectedLayer.id}
                         effect={effect}
                         locked={Boolean(selectedLayer.locked)}
                         expanded={expandedEffects.includes(effect.id)}
                         menuOpen={effectMenu === effect.id}
                         currentTime={currentTime}
                         fps={fps}
+                        onSeekTime={onSeekTime}
                         onToggleExpanded={() => setExpandedEffects((current) => current.includes(effect.id) ? current.filter((id) => id !== effect.id) : [...current, effect.id])}
                         onToggleMenu={() => setEffectMenu((current) => current === effect.id ? null : effect.id)}
                         onAction={(action) => {

@@ -37,6 +37,7 @@ import RenderTimeLabel from '../components/RenderTimeLabel';
 import TimelineRuler from './TimelineRuler';
 import GraphEditor from './GraphEditor';
 import type { GraphKeyframeTarget } from './GraphEditor';
+import { upsertKeyframeByFrame } from '../animation';
 import './timeline-ae.css';
 import './timeline-ae-footer.css';
 import './timeline-ae-layers.css';
@@ -108,6 +109,29 @@ type TimelineAeProps = {
   onToggleFrameBlending?: () => void;
   onToggleMotionBlur?: () => void;
 };
+
+type EffectGraphTarget = {
+  layerId: string;
+  effectId: string;
+  parameterKey: string;
+  label: string;
+};
+
+function createEffectGraphAnimation(layerId: string, keyframes: Keyframe[]): LayerAnimation {
+  return {
+    layerId,
+    properties: {
+      positionX: { name: 'positionX', keyframes },
+      positionY: { name: 'positionY', keyframes: [] },
+      scaleX: { name: 'scaleX', keyframes: [] },
+      scaleY: { name: 'scaleY', keyframes: [] },
+      rotation: { name: 'rotation', keyframes: [] },
+      opacity: { name: 'opacity', keyframes: [] },
+      anchorX: { name: 'anchorX', keyframes: [] },
+      anchorY: { name: 'anchorY', keyframes: [] },
+    },
+  };
+}
 
 const switchHeaders = [
   ['Shy', '◉'],
@@ -233,6 +257,7 @@ export default function TimelineAe({
   const [scrollLeft, setScrollLeft] = useState(0);
   const [hideShy, setHideShy] = useState(false);
   const [graphMode, setGraphMode] = useState(false);
+  const [effectGraphTarget, setEffectGraphTarget] = useState<EffectGraphTarget | null>(null);
   const [graphPosition, setGraphPosition] = useState({ x: 24, y: 24 });
   const [graphSelection, setGraphSelection] = useState<GraphKeyframeTarget[]>([]);
   const [graphView, setGraphView] = useState<'canvas' | 'presets' | 'edit'>('canvas');
@@ -255,6 +280,27 @@ export default function TimelineAe({
       return [];
     }
   });
+
+  useEffect(() => {
+    const openEffectGraph = (event: Event) => {
+      const detail = (event as CustomEvent<EffectGraphTarget>).detail;
+      if (!detail || typeof detail.layerId !== 'string' || typeof detail.effectId !== 'string' || typeof detail.parameterKey !== 'string') return;
+      const effect = layers.find((layer) => layer.id === detail.layerId)?.effects?.find((item) => item.id === detail.effectId);
+      const keyframes = effect?.propertyKeyframes?.[detail.parameterKey];
+      if (!keyframes?.length) return;
+      onSelectLayer(detail.layerId);
+      setEffectGraphTarget(detail);
+      setGraphSelection([{
+        layerId: detail.layerId,
+        propertyName: 'positionX',
+        keyframeId: keyframes[0].id,
+      }]);
+      setGraphView('canvas');
+      setGraphMode(true);
+    };
+    window.addEventListener('brx-open-effect-graph-canvas', openEffectGraph);
+    return () => window.removeEventListener('brx-open-effect-graph-canvas', openEffectGraph);
+  }, [layers, onSelectLayer]);
 
   useEffect(() => {
     const canvas = graphCanvasRef.current;
@@ -293,16 +339,60 @@ export default function TimelineAe({
   const columnResizeRef = useRef<ColumnResize | null>(null);
   const safeDuration = Math.max(1, duration);
   const pixelsPerSecond = 60 * (zoom / 100);
-  const graphAnimation = animations.find((item) => item.layerId === selectedLayerId);
+  const effectGraph = effectGraphTarget
+    ? layers.find((layer) => layer.id === effectGraphTarget.layerId)?.effects?.find((effect) => effect.id === effectGraphTarget.effectId)
+    : undefined;
+  const graphAnimation = effectGraphTarget
+    ? createEffectGraphAnimation(
+      effectGraphTarget.layerId,
+      effectGraph?.propertyKeyframes?.[effectGraphTarget.parameterKey] ?? [],
+    )
+    : animations.find((item) => item.layerId === selectedLayerId);
   const graphTarget = graphSelection[0];
   const graphKeyframe = graphTarget && graphTarget.layerId === selectedLayerId
     ? graphAnimation?.properties[graphTarget.propertyName]?.keyframes.find((item) => item.id === graphTarget.keyframeId)
     : undefined;
+  const updateGraphKeyframe = (
+    layerId: string,
+    propertyName: AnimatedPropertyName,
+    keyframeId: string,
+    updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation' | 'easing'>>,
+    recordHistory = true,
+  ) => {
+    if (effectGraphTarget && layerId === effectGraphTarget.layerId && propertyName === 'positionX') {
+      const layer = layers.find((item) => item.id === layerId);
+      const effect = layer?.effects?.find((item) => item.id === effectGraphTarget.effectId);
+      const keyframes = effect?.propertyKeyframes?.[effectGraphTarget.parameterKey] ?? [];
+      const existing = keyframes.find((item) => item.id === keyframeId);
+      if (!layer || !effect || !existing) return;
+      const nextKeyframes = upsertKeyframeByFrame(
+        keyframes.filter((item) => item.id !== keyframeId),
+        { ...existing, ...updates, time: updates.time ?? existing.time },
+        fps,
+      );
+      if (recordHistory) onBeginLayerEdit();
+      onUpdateLayers({
+        [layerId]: {
+          effects: layer.effects?.map((item) => item.id === effectGraphTarget.effectId
+            ? {
+                ...item,
+                propertyKeyframes: {
+                  ...item.propertyKeyframes,
+                  [effectGraphTarget.parameterKey]: nextKeyframes,
+                },
+              }
+            : item),
+        },
+      });
+      return;
+    }
+    onUpdateKeyframe(layerId, propertyName, keyframeId, updates, recordHistory);
+  };
   const applyGraphKeyframeEdit = (updates: Partial<Pick<Keyframe, 'time' | 'value' | 'interpolation' | 'easing'>>) => {
     const targets = graphSelection.length ? graphSelection : graphTarget ? [graphTarget] : [];
     if (!graphKeyframe || targets.length === 0) return;
     onBeginLayerEdit();
-    targets.forEach((target) => onUpdateKeyframe(target.layerId, target.propertyName, target.keyframeId, updates, false));
+    targets.forEach((target) => updateGraphKeyframe(target.layerId, target.propertyName, target.keyframeId, updates, false));
   };
   const timelineWidth = Math.max(900, safeDuration * pixelsPerSecond);
   const panelStyle = {
@@ -485,7 +575,11 @@ export default function TimelineAe({
             title="Open Graph Canvas"
             aria-label="Open Graph Canvas"
             aria-pressed={graphMode}
-            onClick={() => setGraphMode(true)}
+            onClick={() => {
+              setEffectGraphTarget(null);
+              setGraphSelection([]);
+              setGraphMode(true);
+            }}
           >
             ⌁
           </button>
@@ -651,7 +745,11 @@ export default function TimelineAe({
           }} onPointerUp={(event) => {
             if (graphDrag.current?.pointerId === event.pointerId) graphDrag.current = null;
           }}>
-            <button type="button" onClick={() => setGraphMode(false)} aria-label="Close Graph Canvas" title="Close Graph Canvas"><X size={14} /></button>
+            <button type="button" onClick={() => {
+              setGraphMode(false);
+              setEffectGraphTarget(null);
+              setGraphSelection([]);
+            }} aria-label="Close Graph Canvas" title="Close Graph Canvas"><X size={14} /></button>
             <strong>Graph Canvas</strong>
           </header>
           <div className="tl-graph-body">
@@ -675,16 +773,17 @@ export default function TimelineAe({
                   viewportWidth={graphSize.width}
                   height={graphSize.height}
                   selected={graphSelection}
+                  propertyLabels={effectGraphTarget ? { positionX: effectGraphTarget.label } : undefined}
                   onSelect={(targets) => {
                     setGraphSelection(targets);
                     const target = targets[0];
                     const keyframe = target?.layerId === selectedLayerId
-                      ? animations.find((item) => item.layerId === target.layerId)?.properties[target.propertyName]?.keyframes.find((item) => item.id === target.keyframeId)
+                      ? graphAnimation?.properties[target.propertyName]?.keyframes.find((item) => item.id === target.keyframeId)
                       : undefined;
                     if (keyframe) setGraphEdit({ time: String(keyframe.time), value: String(keyframe.value), interpolation: keyframe.interpolation, easing: keyframe.easing ?? { x1: 0.42, y1: 0, x2: 0.58, y2: 1 } });
                   }}
                   onBeginEdit={() => { onBeginLayerEdit(); }}
-                  onUpdateKeyframe={onUpdateKeyframe}
+                  onUpdateKeyframe={updateGraphKeyframe}
                 />
               </div>
             ) : graphView === 'presets' ? (
@@ -705,7 +804,7 @@ export default function TimelineAe({
               </div>
             ) : (
               <div className="tl-graph-edit-form">
-                <strong>{graphKeyframe ? `Edit ${graphTarget?.propertyName} keyframe` : 'Select a keyframe on Canvas'}</strong>
+                <strong>{graphKeyframe ? `Edit ${effectGraphTarget?.label ?? graphTarget?.propertyName} keyframe` : 'Select a keyframe on Canvas'}</strong>
                 {graphKeyframe && <>
                   <label>Time (s)<input type="number" step={1 / Math.max(1, fps)} value={graphEdit.time} onChange={(event) => setGraphEdit((value) => ({ ...value, time: event.target.value }))} /></label>
                   <label>Value<input type="number" step="any" value={graphEdit.value} onChange={(event) => setGraphEdit((value) => ({ ...value, value: event.target.value }))} /></label>

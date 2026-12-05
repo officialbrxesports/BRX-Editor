@@ -146,3 +146,59 @@ export function evaluateProperty(
 
   return fallback;
 }
+
+/** Evaluate both ends of a range from one frame-snapped keyframe group. */
+export function evaluateRangeProperty(
+  keyframes: Keyframe[],
+  time: number,
+  fallback: [number, number],
+  fps = 30,
+): [number, number] {
+  const endKeyframes = keyframes.map((keyframe) => ({
+    ...keyframe,
+    value: typeof keyframe.endValue === 'number' && Number.isFinite(keyframe.endValue)
+      ? keyframe.endValue
+      : fallback[1],
+  }));
+  return [
+    evaluateProperty(keyframes, time, fallback[0], fps),
+    evaluateProperty(endKeyframes, time, fallback[1], fps),
+  ];
+}
+
+export function parseColorChannels(color: string): [number, number, number] {
+  const match = /^#?([0-9a-f]{6})$/i.exec(color);
+  if (!match) return [255, 255, 255];
+  const value = Number.parseInt(match[1], 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+export function formatColorChannels(red: number, green: number, blue: number): string {
+  const channel = (value: number) => Math.round(Math.max(0, Math.min(255, value))).toString(16).padStart(2, '0');
+  return `#${channel(red)}${channel(green)}${channel(blue)}`;
+}
+
+export function evaluateColorProperty(
+  keyframes: Keyframe[],
+  time: number,
+  fallback: string,
+  fps = 30,
+): string {
+  const fallbackChannels = parseColorChannels(fallback);
+  const channels = [
+    evaluateProperty(keyframes, time, fallbackChannels[0], fps),
+    evaluateProperty(keyframes.map((keyframe) => ({
+      ...keyframe,
+      value: typeof keyframe.endValue === 'number' && Number.isFinite(keyframe.endValue)
+        ? keyframe.endValue
+        : fallbackChannels[1],
+    })), time, fallbackChannels[1], fps),
+    evaluateProperty(keyframes.map((keyframe) => ({
+      ...keyframe,
+      value: typeof keyframe.thirdValue === 'number' && Number.isFinite(keyframe.thirdValue)
+        ? keyframe.thirdValue
+        : fallbackChannels[2],
+    })), time, fallbackChannels[2], fps),
+  ];
+  return formatColorChannels(channels[0], channels[1], channels[2]);
+}
