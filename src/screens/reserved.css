@@ -1,0 +1,34 @@
+.reserved {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.reserved__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.reserved__line {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-dim);
+}
+
+.reserved__back {
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+}

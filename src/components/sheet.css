@@ -1,0 +1,49 @@
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  background: #56595c;
+}
+
+.sheet__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 2.95em;
+  padding: 0;
+  border: 0;
+  border-bottom: 0.04em solid #8d9093;
+  background: #56595c;
+  color: #fff;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.sheet__item--blue {
+  background: #1e6fc8;
+}
+
+.sheet__item:active {
+  filter: brightness(1.18);
+}
+
+.sheet__icon {
+  position: absolute;
+  left: 0.5em;
+  top: 50%;
+  width: 1.2em;
+  height: 1.2em;
+  transform: translateY(-50%);
+}

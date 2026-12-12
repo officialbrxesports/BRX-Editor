@@ -1,0 +1,16 @@
+.touch-ring {
+  position: fixed;
+  z-index: 9999;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border: 7px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.25s;
+}
+
+.touch-ring--out {
+  opacity: 0;
+}

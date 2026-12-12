@@ -1,0 +1,13 @@
+appId: com.brx.editor
+productName: BRX Editor
+directories:
+  output: release
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64

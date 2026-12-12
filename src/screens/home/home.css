@@ -1,0 +1,385 @@
+/*
+  All sizes are in em. 1em = 28 px of the 1568 px wide reference screenshot,
+  so the layout scales proportionally with the window width/height.
+  Colours come from the theme variables (src/theme/theme.css).
+*/
+.home {
+  --sort-blue: var(--accent);
+  --sort-red: #ff2d2d;
+  --sort-current: var(--sort-blue);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  font-size: calc(var(--ui-scale) * max(10px, min(100vw / 56, 100vh / 25)));
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.home--mini {
+  --sort-current: var(--sort-red);
+}
+
+.home__head {
+  flex: none;
+  background: linear-gradient(var(--head-a), var(--head-b));
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  height: 3em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.5em 0 0.43em;
+  background: linear-gradient(var(--topbar-a), var(--topbar-b));
+}
+
+.topbar__title {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+}
+
+.pro-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.32em;
+  height: 1.8em;
+  padding: 0 0.7em;
+  border: 0;
+  border-radius: 0.15em;
+  background: #fff200;
+  color: #000;
+  font-size: 0.82em;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pro-badge__icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4em;
+  height: 2.4em;
+  margin-left: 0.55em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.icon-btn__svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+/* ---------- New / Import ---------- */
+.actions {
+  display: flex;
+  padding-top: 0.1em;
+}
+
+.actions__cell {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.big-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  width: 7.75em;
+  height: 3.05em;
+  border: 0;
+  border-radius: 0.2em;
+  color: #fff;
+  font-size: 0.9em;
+  cursor: pointer;
+  box-shadow: 0 0.05em 0.15em rgba(0, 0, 0, 0.6);
+}
+
+.big-btn__icon {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+.big-btn--new {
+  background: linear-gradient(#4db3f7, #0a5fb4);
+}
+
+.big-btn--new:active {
+  background: linear-gradient(#3a9de0, #084f98);
+}
+
+.big-btn--import {
+  background: linear-gradient(#8c8c8c, #565656);
+}
+
+.big-btn--import:active {
+  background: linear-gradient(#777, #484848);
+}
+
+/* ---------- Projects / MINI Mode tabs ---------- */
+.tabs {
+  display: flex;
+  height: 2.65em;
+  margin-top: 0.1em;
+}
+
+.tabs__tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-bottom: 0.1em solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.tabs__tab--active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+/* ---------- sort bar ---------- */
+.sortbar {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 2.07em;
+  background: var(--sort-current);
+  box-shadow: 0 -0.1em 0.3em rgba(0, 0, 0, 0.6);
+}
+
+.sortbar__btn {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.sortbar__btn:disabled {
+  color: rgba(0, 0, 0, 0.35);
+  cursor: default;
+}
+
+.sortbar__view {
+  justify-self: start;
+  padding-left: 0.5em;
+}
+
+.sortbar__sort {
+  gap: 0.5em;
+}
+
+.sortbar__manage {
+  justify-self: end;
+  padding-right: 0.5em;
+}
+
+.sortbar__tools {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: 3em;
+}
+
+.sortbar__tool {
+  gap: 0.35em;
+}
+
+.sortbar__icon {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.sortbar__arrow {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* ---------- selection mark ---------- */
+.mark {
+  position: absolute;
+  right: 0.2em;
+  bottom: 0.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  border: 0.09em solid #fff;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.mark--inline {
+  position: static;
+  flex: none;
+  align-self: center;
+  margin-right: 0.9em;
+}
+
+.mark--on {
+  background: var(--sort-current);
+}
+
+.mark__check {
+  width: 0.75em;
+  height: 0.75em;
+}
+
+/* ---------- cards grid ---------- */
+.grid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.75em;
+  padding: 0.2em 0 1em 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  background: var(--bg);
+}
+
+.card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 4.68em;
+  padding: 0;
+  border: 0;
+  background: var(--card);
+  color: inherit;
+  cursor: pointer;
+  box-shadow: 0 0 0.25em rgba(0, 0, 0, 0.85);
+}
+
+.card:active {
+  filter: brightness(1.25);
+}
+
+.card__thumb {
+  position: relative;
+  width: 4.68em;
+  height: 4.68em;
+  flex: none;
+}
+
+.card__label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.57em;
+  padding: 0 0.1em;
+  color: var(--accent);
+  font-size: 0.82em;
+  line-height: 1.05;
+  text-align: center;
+  overflow: visible;
+}
+
+/* ---------- list view ---------- */
+.list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14em;
+  padding: 0.2em 0 1em 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  background: var(--bg);
+}
+
+.row {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  height: 4.68em;
+  background: var(--list-row);
+  cursor: pointer;
+}
+
+.row:active {
+  filter: brightness(1.2);
+}
+
+.row__thumb {
+  flex: none;
+  width: 4.68em;
+}
+
+.row__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 0 0.32em;
+}
+
+.row__name {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--accent);
+  font-size: 0.9em;
+  font-weight: 700;
+}
+
+.row__badge {
+  width: 0.8em;
+  height: 0.8em;
+  color: var(--text);
+}
+
+.row__meta {
+  color: var(--text);
+  font-size: 0.8em;
+}
+
+.row__more {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.row__dots {
+  width: 1.1em;
+  height: 1.1em;
+}

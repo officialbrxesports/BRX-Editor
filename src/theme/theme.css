@@ -1,0 +1,166 @@
+:root {
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --ui-scale: 1;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  --bg-card: var(--card);
+}
+
+/*
+  Variables per theme:
+  --bg page / grid background, --header settings header, --row settings row,
+  --divider line between settings rows, --text / --text-dim, --accent,
+  --topbar-a/b home top bar gradient, --head-a/b home buttons+tabs gradient,
+  --card grid card, --list-row list-view row.
+*/
+
+:root,
+:root[data-theme='default'] {
+  --bg: #1b1e20;
+  --header: #333438;
+  --row: #1b1f22;
+  --divider: #0a0b0c;
+  --text: #ffffff;
+  --text-dim: #a8a8a8;
+  --accent: #2d8ceb;
+  --topbar-a: #050505;
+  --topbar-b: #171717;
+  --head-a: #161616;
+  --head-b: #262626;
+  --card: #2e2f34;
+  --list-row: #25292c;
+}
+
+/* TODO(next recording): only Default, Black Pink, Light Blue and Red Yellow were
+   seen in the references; the other five themes are estimated. */
+:root[data-theme='dark'] {
+  --bg: #000000;
+  --header: #1a1a1a;
+  --row: #0d0d0d;
+  --divider: #000000;
+  --text: #ffffff;
+  --text-dim: #9a9a9a;
+  --accent: #4aa3ff;
+  --topbar-a: #000000;
+  --topbar-b: #0a0a0a;
+  --head-a: #0a0a0a;
+  --head-b: #161616;
+  --card: #1c1c1c;
+  --list-row: #141414;
+}
+
+:root[data-theme='light'] {
+  --bg: #f0f0f2;
+  --header: #d9d9de;
+  --row: #fafafa;
+  --divider: #d0d0d5;
+  --text: #111111;
+  --text-dim: #666666;
+  --accent: #1a73e8;
+  --topbar-a: #e4e4e8;
+  --topbar-b: #d6d6dc;
+  --head-a: #e4e4e8;
+  --head-b: #d0d0d6;
+  --card: #dcdce0;
+  --list-row: #ffffff;
+}
+
+:root[data-theme='blackPink'] {
+  --bg: #0d0d0d;
+  --header: #1e1e1e;
+  --row: #0d0d0d;
+  --divider: #000000;
+  --text: #ffffff;
+  --text-dim: #b0b0b0;
+  --accent: #ff4fc3;
+  --topbar-a: #000000;
+  --topbar-b: #101010;
+  --head-a: #0a0a0a;
+  --head-b: #1a1a1a;
+  --card: #1c1c1c;
+  --list-row: #161616;
+}
+
+:root[data-theme='darkPurple'] {
+  --bg: #1c1230;
+  --header: #2c1d4a;
+  --row: #21163a;
+  --divider: #100a1c;
+  --text: #ffffff;
+  --text-dim: #b8a8d8;
+  --accent: #b57bff;
+  --topbar-a: #0f0820;
+  --topbar-b: #22163c;
+  --head-a: #1a1030;
+  --head-b: #2a1c48;
+  --card: #2e2050;
+  --list-row: #261a42;
+}
+
+:root[data-theme='lightBlue'] {
+  --bg: #3f3f56;
+  --header: #4c4c63;
+  --row: #3f3f56;
+  --divider: #2d2d3f;
+  --text: #ffffff;
+  --text-dim: #c8c8d8;
+  --accent: #8fa874;
+  --topbar-a: #34344a;
+  --topbar-b: #46465e;
+  --head-a: #3f3f56;
+  --head-b: #4c4c63;
+  --card: #4c4c63;
+  --list-row: #46465e;
+}
+
+:root[data-theme='darkGreen'] {
+  --bg: #0e1c13;
+  --header: #1b3524;
+  --row: #12261a;
+  --divider: #07100b;
+  --text: #ffffff;
+  --text-dim: #9fc4ad;
+  --accent: #5fd68f;
+  --topbar-a: #06100a;
+  --topbar-b: #12261a;
+  --head-a: #0e1c13;
+  --head-b: #1b3524;
+  --card: #1b3524;
+  --list-row: #15291d;
+}
+
+:root[data-theme='darkGolden'] {
+  --bg: #1a150a;
+  --header: #33290f;
+  --row: #211b0d;
+  --divider: #0e0b05;
+  --text: #ffffff;
+  --text-dim: #cbb98a;
+  --accent: #f2b632;
+  --topbar-a: #0c0904;
+  --topbar-b: #211b0d;
+  --head-a: #1a150a;
+  --head-b: #33290f;
+  --card: #33290f;
+  --list-row: #271f0e;
+}
+
+:root[data-theme='redYellow'] {
+  --bg: #e00b0b;
+  --header: #ee1c1c;
+  --row: #e00b0b;
+  --divider: #b00808;
+  --text: #ffd800;
+  --text-dim: #ffe566;
+  --accent: #ffd800;
+  --topbar-a: #c40000;
+  --topbar-b: #e00b0b;
+  --head-a: #d00808;
+  --head-b: #ee1c1c;
+  --card: #f02a2a;
+  --list-row: #e81616;
+}

@@ -1,0 +1,300 @@
+/* em units: 1em = 28 px of the 1568 px wide reference screenshot (same as Home). */
+.settings {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  font-size: calc(var(--ui-scale) * max(10px, min(100vw / 56, 100vh / 25)));
+  background: var(--row);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* ---------- header ---------- */
+.sheader {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5em;
+  background: var(--header);
+}
+
+.sheader--compact {
+  height: 2em;
+}
+
+.sheader__title {
+  margin: 0;
+  font-size: 0.9em;
+  font-weight: 400;
+}
+
+.sheader--compact .sheader__title {
+  font-weight: 700;
+}
+
+.sheader__back {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2em;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sheader__chev {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+/* ---------- main list ---------- */
+.sbody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  background: var(--divider);
+}
+
+.sbrand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  height: 4.8em;
+  margin-bottom: 0.14em;
+  background: var(--row);
+}
+
+.sbrand__logo {
+  width: 1.9em;
+  height: 1.9em;
+  color: var(--text);
+}
+
+.sbrand__link {
+  color: var(--accent);
+  font-size: 0.9em;
+  text-decoration: underline;
+}
+
+.srow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 2.93em;
+  margin: 0 0 0.14em;
+  padding: 0 0 0 0.8em;
+  border: 0;
+  background: var(--row);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.srow:active {
+  filter: brightness(1.2);
+}
+
+.srow--links {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding: 0;
+  cursor: default;
+}
+
+.srow--links:active {
+  filter: none;
+}
+
+.srow__link {
+  height: 100%;
+  padding: 0 0.8em;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.srow__link--start {
+  justify-self: start;
+}
+
+.srow__link--end {
+  justify-self: end;
+}
+
+.srow__label {
+  flex: 1;
+  font-size: 0.9em;
+}
+
+.srow__value {
+  flex: none;
+  display: block;
+  width: 5.6em;
+  margin-right: 0.34em;
+  color: var(--accent);
+  font-size: 0.9em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.srow__value--plain {
+  width: auto;
+  margin-right: 1.4em;
+  color: var(--text);
+  text-align: right;
+}
+
+.srow--action {
+  gap: 0.55em;
+  padding-left: 0.6em;
+}
+
+.srow--action .srow__label {
+  flex: none;
+}
+
+.srow__icon {
+  display: flex;
+  width: 1em;
+  height: 1em;
+}
+
+.srow__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- toggle ---------- */
+.toggle {
+  position: relative;
+  flex: none;
+  width: 3.4em;
+  height: 1.8em;
+  margin-right: 0.8em;
+  border-radius: 0.9em;
+  background: #808080;
+  transition: background 0.15s;
+}
+
+.toggle--on {
+  background: var(--accent);
+}
+
+.toggle__knob {
+  position: absolute;
+  top: 0.15em;
+  left: 0.15em;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.toggle--on .toggle__knob {
+  transform: translateX(1.6em);
+}
+
+/* ---------- option list pages ---------- */
+.slist {
+  flex: 1;
+  min-height: 0;
+  padding-top: 0.1em;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  background: var(--row);
+}
+
+.slist__item {
+  display: block;
+  width: 100%;
+  height: 2.1em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9em;
+  line-height: 2.33;
+  text-align: center;
+  cursor: pointer;
+}
+
+.slist__item:active {
+  filter: brightness(1.4);
+}
+
+/* ---------- delete dialog ---------- */
+.dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.dialog {
+  width: 19.2em;
+  max-width: 96%;
+  padding: 0.6em;
+  border-radius: 0.25em;
+  background: #1b1b1b;
+  color: #fff;
+}
+
+.dialog__title {
+  margin: 0.2em 0 0.6em;
+  font-size: 0.95em;
+  font-weight: 400;
+  text-align: center;
+}
+
+.dialog__msg {
+  margin: 0 0 0.9em;
+  font-size: 0.85em;
+  line-height: 1.35;
+}
+
+.dialog__buttons {
+  display: flex;
+  gap: 0.65em;
+}
+
+.dialog__btn {
+  flex: 1;
+  height: 2.14em;
+  padding: 0;
+  border: 0;
+  border-radius: 0.1em;
+  color: #fff;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.dialog__btn--cancel {
+  background: #3d3d3d;
+}
+
+.dialog__btn--confirm {
+  background: #ff3b4e;
+}
+
+.dialog__btn:active {
+  filter: brightness(1.2);
+}
