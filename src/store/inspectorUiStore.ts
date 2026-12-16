@@ -1,0 +1,64 @@
+import { create } from 'zustand';
+import type { LayerField } from '../engine/layerFields';
+import type { Transform } from '../engine/layers';
+
+export interface ValueDialogTarget {
+  layerId: string;
+  field: LayerField;
+}
+
+/** Where the property (gear) menu hangs: the pressed gear button, in viewport pixels. */
+export interface PropertyMenuState {
+  rowKey: string;
+  centerX: number;
+  top: number;
+  bottom: number;
+}
+
+interface InspectorUiState {
+  moreExpanded: boolean;
+  blurExpanded: boolean;
+  transformMenuOpen: boolean;
+  /** Key of the property row that is being dragged (highlighted), or null. */
+  dragRow: string | null;
+  valueDialog: ValueDialogTarget | null;
+  propertyMenu: PropertyMenuState | null;
+  /** Transform copied with "Copy" in the Transform menu. */
+  clipboard: Transform | null;
+
+  toggleMore: () => void;
+  toggleBlur: () => void;
+  toggleTransformMenu: () => void;
+  closeTransformMenu: () => void;
+  setDragRow: (key: string | null) => void;
+  openValueDialog: (layerId: string, field: LayerField) => void;
+  closeValueDialog: () => void;
+  openPropertyMenu: (menu: PropertyMenuState) => void;
+  closePropertyMenu: () => void;
+  setClipboard: (transform: Transform) => void;
+  /** Closes menus and dialogs (used when the selection changes or a project is created). */
+  resetTransient: () => void;
+}
+
+export const useInspectorUi = create<InspectorUiState>()((set) => ({
+  moreExpanded: false,
+  blurExpanded: false,
+  transformMenuOpen: false,
+  dragRow: null,
+  valueDialog: null,
+  propertyMenu: null,
+  clipboard: null,
+
+  toggleMore: () => set((s) => ({ moreExpanded: !s.moreExpanded })),
+  toggleBlur: () => set((s) => ({ blurExpanded: !s.blurExpanded })),
+  toggleTransformMenu: () => set((s) => ({ transformMenuOpen: !s.transformMenuOpen })),
+  closeTransformMenu: () => set({ transformMenuOpen: false }),
+  setDragRow: (key) => set({ dragRow: key }),
+  openValueDialog: (layerId, field) => set({ valueDialog: { layerId, field } }),
+  closeValueDialog: () => set({ valueDialog: null }),
+  openPropertyMenu: (menu) => set({ propertyMenu: menu }),
+  closePropertyMenu: () => set({ propertyMenu: null }),
+  setClipboard: (transform) => set({ clipboard: transform }),
+  resetTransient: () =>
+    set({ transformMenuOpen: false, dragRow: null, valueDialog: null, propertyMenu: null }),
+}));

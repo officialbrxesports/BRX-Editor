@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ScreenHost } from './ScreenHost';
+import { ExportOverlay } from '../components/ExportOverlay';
 import { TouchOverlay } from '../components/TouchOverlay';
 import { applyOrientationLock } from '../platform/orientation';
 import { useSettingsStore } from '../store/settingsStore';
@@ -17,6 +18,7 @@ export function App() {
     <>
       <ScreenHost key={language} />
       <TouchOverlay />
+      <ExportOverlay />
     </>
   );
 }

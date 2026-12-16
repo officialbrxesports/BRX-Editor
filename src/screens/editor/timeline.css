@@ -1,0 +1,33 @@
+/* E6 styles: playhead, scrubbing and the zoom slider. */
+
+.ruler__body {
+  cursor: pointer;
+  touch-action: none;
+}
+
+.ruler__head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.ruler__line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0.09em;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.zoom {
+  cursor: pointer;
+  touch-action: none;
+}
+
+.zoom__knob {
+  pointer-events: none;
+}

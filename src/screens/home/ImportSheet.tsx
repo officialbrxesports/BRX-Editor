@@ -1,5 +1,6 @@
 import { t } from '../../i18n';
 import { useHomeStore } from '../../store/homeStore';
+import { importZipFromPicker } from '../../store/projectActions';
 import { BottomSheet, SheetItem } from '../../components/BottomSheet';
 import { ClapperIcon, FolderIcon } from '../../components/icons';
 
@@ -13,8 +14,8 @@ export function ImportSheet() {
         icon={<FolderIcon />}
         label={t('loadProjectZip')}
         onClick={() => {
-          // TODO(next recording): file picker + zip import.
           closeSheet();
+          void importZipFromPicker();
         }}
       />
       <SheetItem

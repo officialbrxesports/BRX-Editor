@@ -1,5 +1,6 @@
 import type { ProjectItem } from '../../store/projectsData';
 import { useHomeStore } from '../../store/homeStore';
+import { openProject } from '../../store/projectActions';
 import { SelectMark } from './SelectMark';
 import { useLongPress } from './useLongPress';
 
@@ -26,7 +27,8 @@ export function ProjectCard({ item }: ProjectCardProps) {
       toggleSelected(item.id);
       return;
     }
-    // TODO(next recording): open the project in the editor.
+    // TODO(next recording): MINI Mode templates cannot be opened yet.
+    if (tab === 'projects') void openProject(item.id);
   };
 
   return (

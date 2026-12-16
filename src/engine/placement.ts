@@ -1,0 +1,87 @@
+import type { Layer, Vec2 } from './layers';
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Coordinate conventions (from screenshot 21): Position and Pivot are normalised with
+ * x to the right and y UP; Rotation is counter-clockwise. "Local" space is the layer's own
+ * untransformed rectangle in project pixels (y down, like the canvas).
+ */
+
+/** The untransformed area a layer covers in the project canvas, or null if it has none yet. */
+export function layerRect(layer: Layer, canvasW: number, canvasH: number): Rect | null {
+  if (layer.kind === 'image' && layer.media !== null) {
+    const fit = Math.min(canvasW / layer.media.width, canvasH / layer.media.height);
+    const width = layer.media.width * fit;
+    const height = layer.media.height * fit;
+    return { x: (canvasW - width) / 2, y: (canvasH - height) / 2, width, height };
+  }
+  // TODO(next recording): fill size/parameters; for now a fill covers the whole canvas.
+  if (layer.kind === 'fill' && layer.fillId !== null) {
+    return { x: 0, y: 0, width: canvasW, height: canvasH };
+  }
+  return null;
+}
+
+/** Position in project pixels (canvas y is down, so the normalised y is flipped). */
+export function layerPosition(layer: Layer, canvasW: number, canvasH: number): Vec2 {
+  const { position } = layer.transform;
+  return { x: position.x * canvasW, y: (1 - position.y) * canvasH };
+}
+
+/** Pivot in local space. */
+export function pivotLocal(layer: Layer, rect: Rect): Vec2 {
+  const { pivot } = layer.transform;
+  return { x: rect.x + pivot.x * rect.width, y: rect.y + (1 - pivot.y) * rect.height };
+}
+
+/** Canvas rotation angle in radians (canvas rotate() is clockwise, Rotation is counter-clockwise). */
+export function layerAngle(layer: Layer): number {
+  const { turns, degrees } = layer.transform;
+  return -((turns * 360 + degrees) * Math.PI) / 180;
+}
+
+export function localToCanvas(
+  layer: Layer,
+  rect: Rect,
+  canvasW: number,
+  canvasH: number,
+  point: Vec2,
+): Vec2 {
+  const pivot = pivotLocal(layer, rect);
+  const pos = layerPosition(layer, canvasW, canvasH);
+  const { scale } = layer.transform;
+  const dx = (point.x - pivot.x) * scale.x;
+  const dy = (point.y - pivot.y) * scale.y;
+  const angle = layerAngle(layer);
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return { x: pos.x + dx * cos - dy * sin, y: pos.y + dx * sin + dy * cos };
+}
+
+export function canvasToLocal(
+  layer: Layer,
+  rect: Rect,
+  canvasW: number,
+  canvasH: number,
+  point: Vec2,
+): Vec2 {
+  const pivot = pivotLocal(layer, rect);
+  const pos = layerPosition(layer, canvasW, canvasH);
+  const { scale } = layer.transform;
+  const angle = layerAngle(layer);
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const dx = point.x - pos.x;
+  const dy = point.y - pos.y;
+  const rx = dx * cos + dy * sin;
+  const ry = -dx * sin + dy * cos;
+  const sx = Math.abs(scale.x) < 1e-6 ? 1e-6 : scale.x;
+  const sy = Math.abs(scale.y) < 1e-6 ? 1e-6 : scale.y;
+  return { x: pivot.x + rx / sx, y: pivot.y + ry / sy };
+}

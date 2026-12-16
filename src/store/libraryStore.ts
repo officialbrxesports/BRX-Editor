@@ -1,36 +1,96 @@
 import { create } from 'zustand';
+import {
+  deleteProject,
+  duplicateProject,
+  listProjects,
+  renameProject,
+} from '../engine/storage/projectStore';
 import type { HomeTab } from './homeStore';
-import { INITIAL_PROJECTS, INITIAL_TEMPLATES } from './projectsData';
+import { INITIAL_TEMPLATES } from './projectsData';
 import type { ProjectItem } from './projectsData';
 
-let copyCounter = 0;
+const PLACEHOLDER_THUMB = 'linear-gradient(160deg,#2a2d33,#14161a)';
+
+/** Object URLs of the project thumbnails currently shown. */
+let thumbUrls: string[] = [];
+
+interface Renaming {
+  id: string;
+  name: string;
+}
 
 interface LibraryState {
   projects: ProjectItem[];
   templates: ProjectItem[];
+  renaming: Renaming | null;
+
+  /** Reads the saved projects from storage. */
+  refresh: () => Promise<void>;
   removeMany: (tab: HomeTab, ids: readonly string[]) => void;
   duplicate: (id: string) => void;
+  startRename: (id: string) => void;
+  cancelRename: () => void;
+  confirmRename: (name: string) => void;
 }
 
-export const useLibraryStore = create<LibraryState>()((set) => ({
-  projects: [...INITIAL_PROJECTS],
+export const useLibraryStore = create<LibraryState>()((set, get) => ({
+  projects: [],
   templates: [...INITIAL_TEMPLATES],
-  removeMany: (tab, ids) =>
-    set((s) =>
-      tab === 'mini'
-        ? { templates: s.templates.filter((i) => !ids.includes(i.id)) }
-        : { projects: s.projects.filter((i) => !ids.includes(i.id)) },
-    ),
-  duplicate: (id) =>
-    set((s) => {
-      const src = s.projects.find((i) => i.id === id);
-      if (!src) return s;
-      copyCounter += 1;
-      const copy: ProjectItem = {
-        ...src,
-        id: `${src.id}-copy-${copyCounter}`,
-        modified: Date.now(),
-      };
-      return { projects: [copy, ...s.projects] };
-    }),
+  renaming: null,
+
+  refresh: async () => {
+    try {
+      const summaries = await listProjects();
+      const urls: string[] = [];
+      const items = summaries.map((s): ProjectItem => {
+        let thumb = PLACEHOLDER_THUMB;
+        if (s.thumbnail !== null) {
+          const url = URL.createObjectURL(s.thumbnail);
+          urls.push(url);
+          thumb = `url("${url}") center / cover no-repeat`;
+        }
+        return { id: s.id, name: s.name, thumb, modified: s.modified, sizeMb: s.sizeBytes / 1048576 };
+      });
+      const old = thumbUrls;
+      thumbUrls = urls;
+      set({ projects: items });
+      old.forEach((url) => URL.revokeObjectURL(url));
+    } catch {
+      set({ projects: [] });
+    }
+  },
+
+  removeMany: (tab, ids) => {
+    if (tab === 'mini') {
+      set((s) => ({ templates: s.templates.filter((i) => !ids.includes(i.id)) }));
+      return;
+    }
+    set((s) => ({ projects: s.projects.filter((i) => !ids.includes(i.id)) }));
+    void Promise.all(ids.map((id) => deleteProject(id)))
+      .catch(() => undefined)
+      .then(() => get().refresh());
+  },
+
+  duplicate: (id) => {
+    void duplicateProject(id)
+      .catch(() => null)
+      .then(() => get().refresh());
+  },
+
+  startRename: (id) => {
+    const item = get().projects.find((p) => p.id === id);
+    if (item) set({ renaming: { id, name: item.name } });
+  },
+
+  cancelRename: () => set({ renaming: null }),
+
+  confirmRename: (name) => {
+    const target = get().renaming;
+    set({ renaming: null });
+    const trimmed = name.trim();
+    if (target === null || trimmed === '') return;
+    void renameProject(target.id, trimmed)
+      .catch(() => undefined)
+      .then(() => get().refresh());
+  },
 }));

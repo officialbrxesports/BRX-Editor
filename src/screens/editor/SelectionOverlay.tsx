@@ -1,0 +1,179 @@
+import { useRef } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
+import { editTransform, snapshotAll } from '../../engine/animation';
+import { dragTransform, handleLocal, rotateTransform } from '../../engine/handles';
+import type { HandleId, PointHandleId } from '../../engine/handles';
+import type { Layer, Vec2 } from '../../engine/layers';
+import { layerPosition, layerRect, localToCanvas } from '../../engine/placement';
+import { commitLayerChange, getLayer, keyTime, patchLayer } from '../../store/layerActions';
+
+export interface ViewRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+type HandleEvent = ReactPointerEvent<SVGElement>;
+
+interface Gesture {
+  handle: HandleId;
+  /** The layer as shown (animation evaluated) when the drag began; handles are measured on it. */
+  startLayer: Layer;
+  /** What undo has to restore. */
+  before: Partial<Layer>;
+  startPointer: Vec2;
+  prevAngle: number;
+  /** Total clockwise angle turned so far (radians), unwrapped. */
+  accumulated: number;
+}
+
+const POINT_HANDLES: readonly PointHandleId[] = ['top', 'bottom', 'left', 'right', 'scale', 'rotate'];
+
+const HISTORY_LABELS: Record<HandleId, string> = {
+  move: 'Position',
+  top: 'Scale',
+  bottom: 'Scale',
+  left: 'Scale',
+  right: 'Scale',
+  scale: 'Scale',
+  rotate: 'Rotation',
+};
+
+interface SelectionOverlayProps {
+  /** The selected layer as it looks at the playhead (animation evaluated). */
+  layer: Layer;
+  /** Project size in project pixels. */
+  width: number;
+  height: number;
+  /** Where the project canvas is drawn inside the preview pane (px). */
+  view: ViewRect;
+}
+
+/**
+ * Dashed bounding box with handles around the selected layer (screenshots 13, 21):
+ * drag inside to move, squares scale, the bottom-left mark scales evenly, the top-right
+ * mark rotates around the pivot. Each drag is one undo step; animated properties get a
+ * keyframe at the playhead.
+ */
+export function SelectionOverlay({ layer, width, height, view }: SelectionOverlayProps) {
+  const rootRef = useRef<SVGSVGElement>(null);
+  const gesture = useRef<Gesture | null>(null);
+
+  const rect = layerRect(layer, width, height);
+  if (rect === null || view.width <= 0 || view.height <= 0) return null;
+
+  const toScreen = (p: Vec2): Vec2 => ({
+    x: view.left + (p.x * view.width) / width,
+    y: view.top + (p.y * view.height) / height,
+  });
+
+  const toCanvas = (e: HandleEvent): Vec2 | null => {
+    const root = rootRef.current;
+    if (!root) return null;
+    const r = root.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left - view.left) * width) / view.width,
+      y: ((e.clientY - r.top - view.top) * height) / view.height,
+    };
+  };
+
+  const finish = (e: HandleEvent) => {
+    const g = gesture.current;
+    gesture.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (!g) return;
+    const latest = getLayer(layer.id);
+    if (latest) {
+      commitLayerChange(HISTORY_LABELS[g.handle], layer.id, g.before, snapshotAll(latest));
+    }
+  };
+
+  const bind = (handle: HandleId) => ({
+    onPointerDown: (e: HandleEvent) => {
+      if (e.button !== 0) return;
+      const p = toCanvas(e);
+      const base = getLayer(layer.id);
+      if (!p || !base) return;
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const pos = layerPosition(layer, width, height);
+      gesture.current = {
+        handle,
+        startLayer: layer,
+        before: snapshotAll(base),
+        startPointer: p,
+        prevAngle: Math.atan2(p.y - pos.y, p.x - pos.x),
+        accumulated: 0,
+      };
+    },
+    onPointerMove: (e: HandleEvent) => {
+      const g = gesture.current;
+      if (!g) return;
+      const p = toCanvas(e);
+      const base = getLayer(layer.id);
+      if (!p || !base) return;
+
+      if (g.handle === 'rotate') {
+        const pos = layerPosition(g.startLayer, width, height);
+        const angle = Math.atan2(p.y - pos.y, p.x - pos.x);
+        let delta = angle - g.prevAngle;
+        if (delta > Math.PI) delta -= 2 * Math.PI;
+        if (delta < -Math.PI) delta += 2 * Math.PI;
+        g.accumulated += delta;
+        g.prevAngle = angle;
+        const next = rotateTransform(g.startLayer.transform, (g.accumulated * 180) / Math.PI);
+        patchLayer(layer.id, editTransform(base, next, keyTime()));
+        return;
+      }
+
+      const next = dragTransform(g.startLayer, rect, width, height, g.handle, g.startPointer, p);
+      patchLayer(layer.id, editTransform(base, next, keyTime()));
+    },
+    onPointerUp: finish,
+    onPointerCancel: finish,
+  });
+
+  const corners = [
+    { x: rect.x, y: rect.y },
+    { x: rect.x + rect.width, y: rect.y },
+    { x: rect.x + rect.width, y: rect.y + rect.height },
+    { x: rect.x, y: rect.y + rect.height },
+  ].map((p) => toScreen(localToCanvas(layer, rect, width, height, p)));
+  const points = corners.map((c) => `${c.x},${c.y}`).join(' ');
+
+  return (
+    <svg className="sel" ref={rootRef}>
+      <polygon className="sel__move" points={points} {...bind('move')} />
+      <polygon className="sel__box" points={points} />
+      {POINT_HANDLES.map((id) => {
+        const at = toScreen(localToCanvas(layer, rect, width, height, handleLocal(rect, id)));
+        return (
+          <g
+            key={id}
+            className={`sel__h sel__h--${id}`}
+            transform={`translate(${at.x} ${at.y})`}
+            {...bind(id)}
+          >
+            <rect x="-0.8em" y="-0.8em" width="1.6em" height="1.6em" fill="transparent" />
+            {id === 'scale' ? (
+              <>
+                <rect className="sel__corner" x="-0.45em" y="-0.45em" width="0.9em" height="0.9em" />
+                <rect className="sel__sq" x="-0.2em" y="-0.2em" width="0.4em" height="0.4em" />
+              </>
+            ) : id === 'rotate' ? (
+              <>
+                <circle className="sel__ring" r="0.45em" />
+                <circle className="sel__dot" r="0.16em" />
+              </>
+            ) : (
+              <rect className="sel__sq" x="-0.32em" y="-0.32em" width="0.64em" height="0.64em" />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

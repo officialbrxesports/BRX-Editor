@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import type { ProjectItem } from '../../store/projectsData';
 import { useHomeStore } from '../../store/homeStore';
+import { openProject } from '../../store/projectActions';
 import { ChickIcon, DotsIcon } from '../../components/icons';
 import { formatDate, formatSize } from './itemUtils';
 import { SelectMark } from './SelectMark';
@@ -27,7 +28,8 @@ export function ProjectRow({ item }: ProjectRowProps) {
       toggleSelected(item.id);
       return;
     }
-    // TODO(next recording): open the project in the editor.
+    // TODO(next recording): MINI Mode templates cannot be opened yet.
+    if (!isMini) void openProject(item.id);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {

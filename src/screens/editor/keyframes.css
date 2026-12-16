@@ -1,0 +1,94 @@
+/* E7 styles: keyframe stopwatch/gear buttons, animated rows, KeyFrames lane, property menu. */
+
+/* The stopwatch and gear are buttons now (they were plain icons before). */
+.prow__kf,
+.prow__gear {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.prow__kf:active,
+.prow__gear:active {
+  opacity: 0.6;
+}
+
+/* A row whose stopwatch is on. */
+.prow--anim {
+  background: var(--ed-more-head);
+}
+
+.prow--anim .prow__kf {
+  background: var(--row);
+}
+
+/* ---------- KeyFrames lane ---------- */
+.klane {
+  display: flex;
+  height: 1.96em;
+  background: var(--divider);
+}
+
+.klane__add {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8em;
+  padding: 0;
+  border: 0;
+  background: var(--row);
+  color: #fff;
+  cursor: pointer;
+}
+
+.klane__add svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.klane__add:active {
+  opacity: 0.6;
+}
+
+.klane__track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.klane__label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ddd;
+  font-size: 0.6em;
+  pointer-events: none;
+}
+
+.klane__key {
+  position: absolute;
+  top: 50%;
+  width: 0.7em;
+  height: 0.7em;
+  padding: 0;
+  border: 0;
+  background: #e6e6e6;
+  transform: translate(-50%, -50%) rotate(45deg);
+  cursor: pointer;
+}
+
+/* ---------- property (gear) menu ---------- */
+.pmenu {
+  position: fixed;
+  width: 12.25em;
+  overflow-y: auto;
+  background: var(--row);
+  color: var(--text);
+  box-shadow: 0 0.2em 0.8em rgba(0, 0, 0, 0.6);
+}

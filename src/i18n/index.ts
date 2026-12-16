@@ -1,5 +1,17 @@
 import { en } from './lang/en';
 import type { Dict, StringKey } from './lang/en';
+import { editorEn, editorStrings } from './lang/editor';
+import type { EditorKey } from './lang/editor';
+import { exportEn, exportStrings } from './lang/exportStrings';
+import type { ExportKey } from './lang/exportStrings';
+import { inspectorEn, inspectorStrings } from './lang/inspectorStrings';
+import type { InspectorKey } from './lang/inspectorStrings';
+import { keyframeEn, keyframeStrings } from './lang/keyframeStrings';
+import type { KeyframeKey } from './lang/keyframeStrings';
+import { layerEn, layerStrings } from './lang/layerStrings';
+import type { LayerTextKey } from './lang/layerStrings';
+import { mediaEn, mediaStrings } from './lang/mediaStrings';
+import type { MediaKey } from './lang/mediaStrings';
 import { moreStrings } from './lang/more';
 import { zh } from './lang/zh';
 import { ja } from './lang/ja';
@@ -12,6 +24,15 @@ import { ar } from './lang/ar';
 import { pt } from './lang/pt';
 
 export type { StringKey };
+/** Every translatable key (base + Phase 5 + editor strings). */
+export type TKey =
+  | StringKey
+  | EditorKey
+  | LayerTextKey
+  | MediaKey
+  | InspectorKey
+  | KeyframeKey
+  | ExportKey;
 
 export const LANGUAGE_IDS = ['en', 'zh', 'ja', 'ko', 'ru', 'fr', 'de', 'es', 'ar', 'pt'] as const;
 export type LanguageId = (typeof LANGUAGE_IDS)[number];
@@ -42,8 +63,28 @@ export function resolveSystemLanguage(): LanguageId {
   return found ?? 'en';
 }
 
-export function t(key: StringKey): string {
-  const dict = dictionaries[current];
-  const extra = moreStrings[current];
-  return dict[key] ?? extra[key] ?? en[key];
+export function t(key: TKey): string {
+  // Order: current language, then English fallbacks.
+  const lookups: readonly Partial<Record<string, string>>[] = [
+    dictionaries[current],
+    moreStrings[current],
+    editorStrings[current],
+    layerStrings[current],
+    mediaStrings[current],
+    inspectorStrings[current],
+    keyframeStrings[current],
+    exportStrings[current],
+    en,
+    editorEn,
+    layerEn,
+    mediaEn,
+    inspectorEn,
+    keyframeEn,
+    exportEn,
+  ];
+  for (const table of lookups) {
+    const value = table[key];
+    if (value !== undefined) return value;
+  }
+  return key;
 }

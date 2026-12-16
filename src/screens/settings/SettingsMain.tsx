@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
+import { APP_VERSION } from '../../app/version';
 import { t } from '../../i18n';
 import { ExportIcon, ImportIcon, TrashIcon } from '../../components/icons';
 import { BoltIcon } from '../../components/navIcons';
@@ -10,9 +11,6 @@ import { DeleteSettingsDialog } from './DeleteSettingsDialog';
 import { autoSaveLabel, languageName, layoutLabel, themeLabel, uiSizeLabel } from './options';
 import { ActionRow, ToggleRow, ValueRow } from './SettingsRows';
 import type { SettingsPage } from './types';
-
-// The reference app is Node Video v8.9.2; BRX Editor shows the same version string.
-const APP_VERSION = 'v8.9.2';
 
 interface SettingsMainProps {
   onOpen: (page: SettingsPage) => void;
@@ -97,13 +95,11 @@ export function SettingsMain({ onOpen }: SettingsMainProps) {
         </div>
 
         <ValueRow label={t('version')} value={APP_VERSION} plain />
-        {/* TODO(next recording): orientation lock itself is wired in Phase 5. */}
         <ToggleRow
           label={t('lockOrientation')}
           checked={lockOrientation}
           onChange={setLockOrientation}
         />
-        {/* TODO(next recording): the Show Touches overlay itself is built in Phase 5. */}
         <ToggleRow label={t('showTouches')} checked={showTouches} onChange={setShowTouches} />
         <ValueRow label={t('uiSize')} value={uiSizeLabel(uiSize)} onClick={() => onOpen('uiSize')} />
         <ValueRow

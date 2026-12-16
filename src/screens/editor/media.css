@@ -1,0 +1,154 @@
+/* E3 styles: preview stage, image chip, Transform section, 4K warning dialog. */
+
+.pstage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pzoom {
+  z-index: 1;
+}
+
+/* ---------- image chip ---------- */
+.lchip__img {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+/* ---------- Transform section ---------- */
+.lsect__cube {
+  position: absolute;
+  left: 1.9em;
+  display: flex;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.lsect__cube svg {
+  width: 100%;
+  height: 100%;
+}
+
+.prow__cells {
+  flex: none;
+  display: flex;
+  width: 10.6em;
+  font-size: 0.93em;
+}
+
+.tcell {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.tcell--mid {
+  color: var(--text);
+}
+
+.tcell--mid svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.lmore {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 1.5em;
+  padding: 0;
+  border: 0;
+  background: var(--ed-header);
+  color: var(--text);
+  font-size: 0.93em;
+  cursor: pointer;
+}
+
+.lmore:active {
+  filter: brightness(1.25);
+}
+
+.lmore__icon {
+  position: absolute;
+  left: 0.2em;
+  top: 50%;
+  width: 1.1em;
+  height: 1.1em;
+  transform: translateY(-50%);
+}
+
+/* ---------- 4K warning dialog ---------- */
+.wbackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.wdialog {
+  position: absolute;
+  left: 0.07em;
+  right: 0.07em;
+  top: 9.82em;
+  height: 14.64em;
+  max-height: calc(100% - 10em);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  border: 0.07em solid #bdbdbd;
+  background: #343434;
+  color: #fff;
+}
+
+.wdialog__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+  padding-top: 1.1em;
+  font-size: 0.93em;
+  font-weight: 500;
+}
+
+.wdialog__icon {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.wdialog__body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 0.93em;
+  text-align: center;
+}
+
+.wdialog__ok {
+  flex: none;
+  width: 8.3em;
+  height: 2.6em;
+  margin-bottom: 1.4em;
+  padding: 0;
+  border: 0;
+  border-radius: 1.3em;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.93em;
+  cursor: pointer;
+}
+
+.wdialog__ok:active {
+  filter: brightness(0.85);
+}

@@ -1,7 +1,7 @@
 export interface ProjectItem {
   id: string;
   name: string;
-  /** CSS background used as a placeholder thumbnail. */
+  /** CSS `background` value for the thumbnail (a gradient or a picture). */
   thumb: string;
   /** Last modified time (ms since epoch). */
   modified: number;
@@ -9,56 +9,10 @@ export interface ProjectItem {
   sizeMb: number;
 }
 
-// TODO(next recording): placeholder data. Names, and dates/sizes of BRX and the
-// two dated "Untitled" items, come from the reference screenshots; every other
-// date/size is an assumption. Real storage and thumbnails come later.
-export const INITIAL_PROJECTS: readonly ProjectItem[] = [
-  {
-    id: 'p1',
-    name: 'Untitled',
-    thumb: 'linear-gradient(160deg,#cfd6dd,#3b4552 55%,#0d1117)',
-    modified: new Date(2026, 10, 20, 14, 5).getTime(),
-    sizeMb: 95.2,
-  },
-  {
-    id: 'p2',
-    name: 'Untitled',
-    thumb: 'linear-gradient(160deg,#e8923a,#6a7fa8 50%,#222a3a)',
-    modified: new Date(2026, 9, 19, 9, 23).getTime(),
-    sizeMb: 130.9,
-  },
-  {
-    id: 'p3',
-    name: 'Untitled',
-    thumb: 'linear-gradient(160deg,#c2418c,#2a5d9a 55%,#101820)',
-    modified: new Date(2026, 9, 18, 9, 48).getTime(),
-    sizeMb: 130.4,
-  },
-  {
-    id: 'p4',
-    name: 'text',
-    thumb: 'linear-gradient(160deg,#000,#2a0505)',
-    modified: new Date(2026, 9, 2, 18, 30).getTime(),
-    sizeMb: 2.3,
-  },
-  {
-    id: 'p5',
-    name: 'ShareMali - TEXT Mega Pack',
-    thumb: 'linear-gradient(160deg,#000,#4a0000)',
-    modified: new Date(2026, 8, 20, 20, 15).getTime(),
-    sizeMb: 48.7,
-  },
-  {
-    id: 'p6',
-    name: 'BRX',
-    thumb: 'linear-gradient(160deg,#6c8fb8,#1f3c63 60%,#0e1a2c)',
-    modified: new Date(2026, 8, 12, 11, 52).getTime(),
-    sizeMb: 183.4,
-  },
-];
-
 const TEMPLATE_TIME = new Date(2026, 7, 11, 5, 47).getTime();
 
+// TODO(next recording): MINI Mode templates are still fixed placeholder data (names from the
+// screenshots); real template storage and "Load Template Code" are not recorded yet.
 export const INITIAL_TEMPLATES: readonly ProjectItem[] = [
   {
     id: 't1',

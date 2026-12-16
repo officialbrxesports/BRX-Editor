@@ -1,0 +1,76 @@
+/* E5 styles: preview canvas and selection handles. */
+
+.pcanvas {
+  position: absolute;
+  display: block;
+}
+
+.sel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sel__move {
+  fill: transparent;
+  pointer-events: all;
+  cursor: move;
+  touch-action: none;
+}
+
+.sel__box {
+  fill: none;
+  stroke: #d0d0d0;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.sel__h {
+  pointer-events: all;
+  touch-action: none;
+}
+
+.sel__h--top,
+.sel__h--bottom {
+  cursor: ns-resize;
+}
+
+.sel__h--left,
+.sel__h--right {
+  cursor: ew-resize;
+}
+
+.sel__h--scale {
+  cursor: nesw-resize;
+}
+
+.sel__h--rotate {
+  cursor: grab;
+}
+
+.sel__sq {
+  fill: #a8a8a8;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 1;
+}
+
+.sel__corner {
+  fill: none;
+  stroke: #d0d0d0;
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+.sel__ring {
+  fill: rgba(0, 0, 0, 0.25);
+  stroke: #d0d0d0;
+  stroke-width: 1.5;
+}
+
+.sel__dot {
+  fill: #d0d0d0;
+}

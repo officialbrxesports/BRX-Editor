@@ -1,0 +1,716 @@
+/*
+  em units: 1em = 28 px of the 1568 px wide reference screenshot (same as Home).
+  Colours come from the theme variables; the --ed-* values are derived from them so
+  Color Theme keeps working.
+*/
+.editor {
+  --ed-header: color-mix(in srgb, var(--header) 92%, #fff);
+  --ed-section: color-mix(in srgb, var(--header) 88%, #fff);
+  --ed-strip: color-mix(in srgb, var(--text) 30%, var(--row));
+  --ed-side: color-mix(in srgb, var(--text) 14%, var(--row));
+  --ed-chip: color-mix(in srgb, var(--text) 50%, var(--row));
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  font-size: calc(var(--ui-scale) * max(10px, min(100vw / 56, 100vh / 25)));
+  background: var(--divider);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.editor__top {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.editor__right {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--divider);
+}
+
+.editor__lanes {
+  flex: 1;
+  min-height: 0;
+}
+
+.resize {
+  position: absolute;
+  z-index: 4;
+  touch-action: none;
+}
+
+.resize--v {
+  top: 0;
+  bottom: 0;
+  width: 0.8em;
+  transform: translateX(-50%);
+  cursor: col-resize;
+}
+
+/* ---------- inspector ---------- */
+.inspector {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--divider);
+}
+
+.inspector__header {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.86em;
+  background: var(--ed-header);
+}
+
+.inspector__title {
+  margin: 0;
+  font-size: 0.95em;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.inspector__ur,
+.layerbar__ur {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1.07em;
+}
+
+.ur {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2em;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ur svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.ur:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ur:active:not(:disabled) {
+  opacity: 0.6;
+}
+
+.inspector__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  padding-top: 0.1em;
+}
+
+.sect {
+  border: 0.07em solid var(--accent);
+}
+
+.sect__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 1.5em;
+  padding: 0;
+  border: 0;
+  background: var(--ed-section);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sect__icon {
+  position: absolute;
+  left: 0.15em;
+  top: 50%;
+  width: 1.1em;
+  height: 1.1em;
+  transform: translateY(-50%);
+}
+
+.sect__title {
+  font-size: 0.93em;
+  font-weight: 600;
+}
+
+.irow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 1.96em;
+  padding: 0;
+  border: 0;
+  background: var(--row);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+button.irow:active {
+  filter: brightness(1.25);
+}
+
+.irow--static {
+  cursor: default;
+}
+
+.irow__label {
+  flex: 1;
+  padding-left: 0.18em;
+  font-size: 0.93em;
+  white-space: nowrap;
+}
+
+/* Value box: its centre sits 4.7em from the right edge, like the reference. */
+.irow__value {
+  flex: none;
+  display: block;
+  width: 9.4em;
+  color: var(--accent);
+  font-size: 0.93em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.irow__res {
+  flex: none;
+  display: flex;
+  align-items: center;
+  width: 9.4em;
+}
+
+.irow__num,
+.irow__swap {
+  flex: 1;
+  height: 1.96em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.93em;
+  cursor: pointer;
+}
+
+.irow__num {
+  color: var(--accent);
+}
+
+.irow__swap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+
+.irow__swap svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.irow__num:active,
+.irow__swap:active {
+  opacity: 0.6;
+}
+
+.bar3d {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 1.64em;
+  margin-top: 0.14em;
+  padding: 0;
+  border: 0;
+  background: var(--ed-section);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.bar3d:active {
+  filter: brightness(1.2);
+}
+
+.bar3d__icon {
+  position: absolute;
+  left: 0.15em;
+  top: 50%;
+  width: 1.1em;
+  height: 1.1em;
+  transform: translateY(-50%);
+}
+
+.bar3d__title {
+  font-size: 0.93em;
+  font-weight: 600;
+}
+
+.export {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  width: 100%;
+  height: 1.57em;
+  margin-top: 0.43em;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(#fafafa, #e6e6e6);
+  color: #222;
+  font-size: 0.93em;
+  cursor: pointer;
+}
+
+.export:active {
+  filter: brightness(0.9);
+}
+
+.export__icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* ---------- preview ---------- */
+.preview {
+  flex-grow: 0;
+  flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #262626 0%, #1a1a1a 45%, #111 100%);
+}
+
+.preview__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8em;
+}
+
+.preview__logo {
+  width: 3.4em;
+  height: 3.4em;
+  color: #a6a6a6;
+}
+
+.preview__start {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.1em 0.3em 0.25em;
+  border: 0;
+  border-bottom: 0.07em solid #e6e6e6;
+  background: transparent;
+  color: #dcdcdc;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.preview__arrow {
+  width: 0.8em;
+  height: 0.8em;
+}
+
+/* ---------- layer bar + strip ---------- */
+.layerbar {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 1.57em;
+  background: var(--accent);
+  color: #fff;
+  touch-action: none;
+  cursor: row-resize;
+}
+
+.layerbar__icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0 0.55em 0 0.38em;
+}
+
+.layerbar__title {
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.layerbar .ur {
+  color: #fff;
+}
+
+.inspector__header .ur {
+  color: var(--text);
+}
+
+.strip {
+  flex: none;
+  display: flex;
+  height: 2.93em;
+  background: var(--ed-strip);
+}
+
+.strip__list {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  width: 1.86em;
+  padding: 0;
+  border: 0;
+  background: var(--ed-side);
+  color: #fff;
+  cursor: pointer;
+}
+
+.strip__list-icon {
+  width: 1em;
+  height: 1em;
+}
+
+.strip__list-chevron {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.strip__track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.strip__bracket {
+  position: absolute;
+  left: 0.1em;
+  right: 0;
+  top: 0.2em;
+  height: 0.35em;
+  border-top: 0.09em solid #fff;
+  border-left: 0.09em solid #fff;
+}
+
+.strip__items {
+  position: absolute;
+  left: 0.3em;
+  top: 0.28em;
+  display: flex;
+  gap: 0.64em;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.3em;
+  height: 2.36em;
+  padding: 0;
+  border: 0;
+  border-radius: 0.1em;
+  color: #fff;
+  cursor: pointer;
+}
+
+.chip:active {
+  filter: brightness(1.2);
+}
+
+.chip--root {
+  background: var(--ed-chip);
+  font-size: 0.78em;
+  font-weight: 700;
+  width: 2.95em;
+  height: 3.03em;
+}
+
+.chip--add {
+  background: #fc3838;
+  border-radius: 0.1em 0.1em 0.5em 0.1em;
+}
+
+.chip__plus {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+/* ---------- ruler ---------- */
+.ruler {
+  flex: none;
+}
+
+.ruler__cache {
+  position: relative;
+  height: 0.29em;
+  background: #2f2f2f;
+}
+
+.ruler__mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #1fbf1f;
+}
+
+.ruler__body {
+  position: relative;
+  height: 2.8em;
+  overflow: hidden;
+  background: #747474;
+  color: #eee;
+}
+
+.ruler__playhead {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-top: 0.36em solid #fff;
+  border-right: 0.36em solid transparent;
+}
+
+.ruler__label {
+  position: absolute;
+  top: 0.55em;
+  font-size: 0.86em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.ruler__label--first {
+  transform: none;
+}
+
+.ruler__label--last {
+  transform: translateX(-100%);
+}
+
+.ruler__tick {
+  position: absolute;
+  bottom: 0;
+  width: 0.07em;
+  height: 0.43em;
+  background: #fff;
+}
+
+.ruler__tick--big {
+  height: 1em;
+}
+
+/* ---------- transport ---------- */
+.transport {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 3.2em;
+  background: var(--topbar-a);
+  color: var(--text);
+}
+
+.transport__left,
+.transport__right,
+.transport__center {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.transport__right {
+  justify-self: end;
+}
+
+.tbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.2em;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tbtn svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.tbtn:active {
+  opacity: 0.55;
+  transform: scale(0.92);
+}
+
+.tbtn--wide {
+  width: 3.72em;
+}
+
+.tbtn--play svg {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.tbtn--help {
+  width: 2.6em;
+}
+
+.tbtn--help svg {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+.transport__time {
+  margin-left: 2.2em;
+  color: var(--accent);
+  font-size: 0.93em;
+  white-space: nowrap;
+}
+
+/* Static visual zoom slider (TODO E6). */
+.zoom {
+  position: relative;
+  width: 9em;
+  height: 1.2em;
+  margin-right: 0.7em;
+}
+
+.zoom__track {
+  position: absolute;
+  left: 0.6em;
+  right: 0;
+  top: 50%;
+  height: 0.14em;
+  background: #fff;
+  transform: translateY(-50%);
+}
+
+.zoom__knob {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* ---------- picker page ---------- */
+.picker {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--row);
+}
+
+.picker__header {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.96em;
+  background: var(--header);
+}
+
+.picker__back {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2em;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.picker__back svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.picker__title {
+  margin: 0;
+  font-size: 0.93em;
+  font-weight: 700;
+}
+
+.picker__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  padding-top: 0.1em;
+}
+
+.picker__item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 2.26em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.93em;
+  cursor: pointer;
+}
+
+.picker__item:active {
+  background: color-mix(in srgb, var(--accent) 80%, #000);
+  color: #fff;
+}
+
+/* ---------- numeric dialog ---------- */
+.edialog__input {
+  width: 100%;
+  height: 2.1em;
+  margin-bottom: 0.9em;
+  padding: 0 0.6em;
+  border: 0.07em solid var(--accent);
+  outline: 0;
+  background: #101010;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.9em;
+}

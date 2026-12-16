@@ -1,6 +1,7 @@
 import { t } from '../../i18n';
 import { useHomeStore } from '../../store/homeStore';
 import { useLibraryStore } from '../../store/libraryStore';
+import { exportStoredVideo, exportStoredZip } from '../../store/exportActions';
 import { BottomSheet, SheetItem } from '../../components/BottomSheet';
 import {
   CopyrightIcon,
@@ -20,6 +21,7 @@ export function ProjectMenuSheet({ id }: ProjectMenuSheetProps) {
   const closeSheet = useHomeStore((s) => s.closeSheet);
   const removeMany = useLibraryStore((s) => s.removeMany);
   const duplicate = useLibraryStore((s) => s.duplicate);
+  const startRename = useLibraryStore((s) => s.startRename);
 
   return (
     <BottomSheet onClose={closeSheet}>
@@ -35,16 +37,16 @@ export function ProjectMenuSheet({ id }: ProjectMenuSheetProps) {
         icon={<ExportIcon />}
         label={t('exportVideo')}
         onClick={() => {
-          // TODO(next recording): video export.
           closeSheet();
+          void exportStoredVideo(id);
         }}
       />
       <SheetItem
         icon={<ZipIcon />}
         label={t('exportProject')}
         onClick={() => {
-          // TODO(next recording): zip export.
           closeSheet();
+          void exportStoredZip(id);
         }}
       />
       <SheetItem
@@ -76,8 +78,8 @@ export function ProjectMenuSheet({ id }: ProjectMenuSheetProps) {
         icon={<PencilIcon />}
         label={t('rename')}
         onClick={() => {
-          // TODO(next recording): rename dialog is not shown in the references.
           closeSheet();
+          startRename(id);
         }}
       />
     </BottomSheet>

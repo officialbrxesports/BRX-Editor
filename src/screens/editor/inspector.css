@@ -1,0 +1,193 @@
+/* E4 styles: drag-value rows, Transform menu, More..., Motion Blur, drag toast. */
+
+.editor {
+  --ed-more: color-mix(in srgb, var(--text) 18%, var(--row));
+  --ed-more-head: color-mix(in srgb, var(--text) 26%, var(--row));
+}
+
+/* ---------- property rows ---------- */
+.prow--tap {
+  cursor: pointer;
+}
+
+.prow--tap:active {
+  filter: brightness(1.2);
+}
+
+.prow--more {
+  background: var(--ed-more);
+}
+
+.prow--more .prow__kf {
+  background: var(--row);
+}
+
+/* Row being dragged: highlighted except for the stopwatch column. */
+.prow--active {
+  background: #666;
+}
+
+.prow--active .prow__kf {
+  background: var(--row);
+}
+
+.tcell--drag,
+.prow__drag {
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.tcell--link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tcell--off svg {
+  opacity: 0.45;
+}
+
+/* ---------- Transform "hamburger" with a box when its menu is open ---------- */
+.lsect__btn .hbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 1.35em;
+  border: 0.07em solid transparent;
+}
+
+.lsect__btn .hbox svg {
+  width: 1em;
+  height: 1em;
+}
+
+.lsect__btn .hbox--on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- Transform menu ---------- */
+.tmenu {
+  background: var(--row);
+}
+
+.tmenu__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 2.04em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.93em;
+  cursor: pointer;
+}
+
+.tmenu__item:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 80%, #000);
+  color: #fff;
+}
+
+.tmenu__item:disabled {
+  color: var(--text-dim);
+  opacity: 0.55;
+  cursor: default;
+}
+
+.tmenu__chev {
+  position: absolute;
+  right: 0.15em;
+  top: 50%;
+  width: 0.9em;
+  height: 0.9em;
+  transform: translateY(-50%);
+}
+
+/* ---------- Motion Blur header ---------- */
+.mbhead {
+  display: flex;
+  align-items: center;
+  height: 1.5em;
+  background: var(--ed-more-head);
+  color: var(--text);
+}
+
+.mbhead__chev {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8em;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--row);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.mbhead__chev svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.mbhead__box {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  margin-left: 0.5em;
+  padding: 0;
+  border: 0.07em solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.mbhead__box svg {
+  width: 0.8em;
+  height: 0.8em;
+}
+
+.mbhead__title {
+  flex: 1;
+  padding-right: 3.4em;
+  font-size: 0.93em;
+  text-align: center;
+}
+
+/* ---------- Link To picker thumbnails ---------- */
+.picker__item {
+  position: relative;
+}
+
+.picker__thumb {
+  position: absolute;
+  left: 0.8em;
+  top: 50%;
+  width: 1.1em;
+  height: 1.1em;
+  overflow: hidden;
+  transform: translateY(-50%);
+}
+
+.picker__thumb img,
+.picker__thumb .fthumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- drag toast (follows the pointer) ---------- */
+.toast--drag {
+  position: fixed;
+}

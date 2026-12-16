@@ -1,0 +1,98 @@
+import type { Layer } from './layers';
+
+/** Every number the Inspector lets the user drag (and animate). */
+export const LAYER_FIELDS = [
+  'posX',
+  'posY',
+  'scaleX',
+  'scaleY',
+  'pivX',
+  'pivY',
+  'turns',
+  'degrees',
+  'opacity',
+  'mbDispersion',
+  'mbAmount',
+  'mbStay',
+  'mbSamples',
+] as const;
+export type LayerField = (typeof LAYER_FIELDS)[number];
+
+export interface Keyframe {
+  /** Seconds. */
+  time: number;
+  value: number;
+}
+
+/**
+ * Keyframes per field. A field that is present (even with an empty list) is "animated"
+ * (its stopwatch is on); a field that is missing uses the plain value stored in the layer.
+ */
+export type Animation = Partial<Record<LayerField, Keyframe[]>>;
+
+export function readField(layer: Layer, field: LayerField): number {
+  const tf = layer.transform;
+  const mb = layer.motionBlur;
+  switch (field) {
+    case 'posX':
+      return tf.position.x;
+    case 'posY':
+      return tf.position.y;
+    case 'scaleX':
+      return tf.scale.x;
+    case 'scaleY':
+      return tf.scale.y;
+    case 'pivX':
+      return tf.pivot.x;
+    case 'pivY':
+      return tf.pivot.y;
+    case 'turns':
+      return tf.turns;
+    case 'degrees':
+      return tf.degrees;
+    case 'opacity':
+      return tf.opacity;
+    case 'mbDispersion':
+      return mb.dispersion;
+    case 'mbAmount':
+      return mb.amount;
+    case 'mbStay':
+      return mb.stay;
+    case 'mbSamples':
+      return mb.samples;
+  }
+}
+
+/** Sets the plain (non-animated) value of one field. Linked Scale is NOT applied here. */
+export function writeRaw(layer: Layer, field: LayerField, value: number): Partial<Layer> {
+  const tf = layer.transform;
+  const mb = layer.motionBlur;
+  switch (field) {
+    case 'posX':
+      return { transform: { ...tf, position: { ...tf.position, x: value } } };
+    case 'posY':
+      return { transform: { ...tf, position: { ...tf.position, y: value } } };
+    case 'scaleX':
+      return { transform: { ...tf, scale: { ...tf.scale, x: value } } };
+    case 'scaleY':
+      return { transform: { ...tf, scale: { ...tf.scale, y: value } } };
+    case 'pivX':
+      return { transform: { ...tf, pivot: { ...tf.pivot, x: value } } };
+    case 'pivY':
+      return { transform: { ...tf, pivot: { ...tf.pivot, y: value } } };
+    case 'turns':
+      return { transform: { ...tf, turns: value } };
+    case 'degrees':
+      return { transform: { ...tf, degrees: value } };
+    case 'opacity':
+      return { transform: { ...tf, opacity: value } };
+    case 'mbDispersion':
+      return { motionBlur: { ...mb, dispersion: value } };
+    case 'mbAmount':
+      return { motionBlur: { ...mb, amount: value } };
+    case 'mbStay':
+      return { motionBlur: { ...mb, stay: value } };
+    case 'mbSamples':
+      return { motionBlur: { ...mb, samples: value } };
+  }
+}

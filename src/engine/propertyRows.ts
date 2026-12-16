@@ -1,0 +1,60 @@
+import type { LayerField } from './layerFields';
+import { defaultMotionBlur, defaultTransform } from './layers';
+import type { Layer } from './layers';
+
+export interface RowDef {
+  /** Numbers of this row that can be animated (empty = the row cannot be keyframed yet). */
+  fields: readonly LayerField[];
+  /** What "Reset" in the property menu puts back. */
+  reset: (layer: Layer) => Partial<Layer>;
+}
+
+// TODO(next recording): keyframes for Link To, Border, Enable and Direction are not defined.
+export const ROW_DEFS: Record<string, RowDef> = {
+  position: {
+    fields: ['posX', 'posY'],
+    reset: (l) => ({ transform: { ...l.transform, position: defaultTransform().position } }),
+  },
+  scale: {
+    fields: ['scaleX', 'scaleY'],
+    reset: (l) => ({ transform: { ...l.transform, scale: defaultTransform().scale } }),
+  },
+  pivot: {
+    fields: ['pivX', 'pivY'],
+    reset: (l) => ({ transform: { ...l.transform, pivot: defaultTransform().pivot } }),
+  },
+  rotation: {
+    fields: ['turns', 'degrees'],
+    reset: (l) => ({ transform: { ...l.transform, turns: 0, degrees: 0 } }),
+  },
+  opacity: {
+    fields: ['opacity'],
+    reset: (l) => ({ transform: { ...l.transform, opacity: defaultTransform().opacity } }),
+  },
+  linkTo: { fields: [], reset: () => ({ linkTo: null }) },
+  border: { fields: [], reset: () => ({ border: 'clamp' }) },
+  mbEnable: {
+    fields: [],
+    reset: (l) => ({ motionBlur: { ...l.motionBlur, enabled: defaultMotionBlur().enabled } }),
+  },
+  mbDispersion: {
+    fields: ['mbDispersion'],
+    reset: (l) => ({ motionBlur: { ...l.motionBlur, dispersion: defaultMotionBlur().dispersion } }),
+  },
+  mbAmount: {
+    fields: ['mbAmount'],
+    reset: (l) => ({ motionBlur: { ...l.motionBlur, amount: defaultMotionBlur().amount } }),
+  },
+  mbStay: {
+    fields: ['mbStay'],
+    reset: (l) => ({ motionBlur: { ...l.motionBlur, stay: defaultMotionBlur().stay } }),
+  },
+  mbSamples: {
+    fields: ['mbSamples'],
+    reset: (l) => ({ motionBlur: { ...l.motionBlur, samples: defaultMotionBlur().samples } }),
+  },
+  mbDirection: {
+    fields: [],
+    reset: (l) => ({ motionBlur: { ...l.motionBlur, direction: defaultMotionBlur().direction } }),
+  },
+};

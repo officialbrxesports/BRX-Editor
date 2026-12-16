@@ -3,7 +3,8 @@ import { HomeScreen } from '../screens/home/HomeScreen';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import { SupportScreen } from '../screens/support/SupportScreen';
 import { ProScreen } from '../screens/pro/ProScreen';
-import { ReservedScreen } from '../screens/ReservedScreen';
+import { EditorScreen } from '../screens/editor/EditorScreen';
+import { ProjectSaver } from '../screens/editor/ProjectSaver';
 
 export function ScreenHost() {
   const current = useNavStore((s) => s.stack[s.stack.length - 1]);
@@ -18,6 +19,11 @@ export function ScreenHost() {
     case 'pro':
       return <ProScreen />;
     case 'editor':
-      return <ReservedScreen name="Editor" />; // TODO(next recording) future: the editor
+      return (
+        <>
+          <EditorScreen />
+          <ProjectSaver />
+        </>
+      );
   }
 }
