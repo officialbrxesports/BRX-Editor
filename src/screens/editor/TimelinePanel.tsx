@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import './timelineLanes.css';
 import { t } from '../../i18n';
 import { formatTimecode } from '../../engine/timecode';
 import { useEditorStore } from '../../store/editorStore';
 import { useTimeStore } from '../../store/timeStore';
 import { ClipBar } from './ClipBar';
+import { ClipTimeDialog } from './ClipTimeDialog';
+import type { ClipTimeKey } from './ClipTimeDialog';
+import { ClockIcon, MoreIcon, ScissorsIcon } from './timelineIcons';
 import { timeToPercent } from './timelineMap';
 
 export function TimelinePanel() {
@@ -13,23 +17,33 @@ export function TimelinePanel() {
   const split = useEditorStore((s) => s.splitSelected);
   const { time, zoom, viewStart, playing } = useTimeStore();
   const span = duration / zoom;
+  const [editing, setEditing] = useState<ClipTimeKey | null>(null);
 
   return (
     <div className="tl">
       <div className="tl__bar">
         {selected ? (
           <span className="tl__info">
-            {t('clipStart')} <b>{formatTimecode(selected.start, fps)}</b> {t('clipDuration')}{' '}
-            <b>{formatTimecode(selected.duration, fps)}</b>
+            {t('clipStart')}{' '}
+            <button type="button" onClick={() => setEditing('start')}>
+              {formatTimecode(selected.start, fps)}
+            </button>{' '}
+            {t('clipDuration')}{' '}
+            <button type="button" onClick={() => setEditing('duration')}>
+              {formatTimecode(selected.duration, fps)}
+            </button>
           </span>
         ) : (
           <span className="tl__title">{t('timelineRoot')}</span>
         )}
         {/* TODO(next recording): clock and "..." actions. */}
-        <button type="button" className="tl__btn">◷</button>
-        {selected ? <button type="button" className="tl__btn" onClick={split}>✂</button> : null}
-        <button type="button" className="tl__btn">⋯</button>
+        <button type="button" className="tl__btn"><ClockIcon /></button>
+        {selected ? <button type="button" className="tl__btn" onClick={split}><ScissorsIcon /></button> : null}
+        <button type="button" className="tl__btn"><MoreIcon /></button>
       </div>
+      {selected && editing ? (
+        <ClipTimeDialog layer={selected} field={editing} onClose={() => setEditing(null)} />
+      ) : null}
       <div className="tl__body" onClick={() => selectLayer(null)}>
         <div className="tl__gutter" />
         <div className="tl__lanes">

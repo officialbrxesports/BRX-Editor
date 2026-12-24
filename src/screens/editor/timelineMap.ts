@@ -3,9 +3,6 @@ export function timeToPercent(time: number, viewStart: number, span: number): nu
   return ((time - viewStart) / span) * 100;
 }
 
-// TODO(next recording): more hues when video layers arrive.
-const COLORS = { video: '#583818', other: '#125c30', text3d: '#4b5a16' } as const;
-
 export function clipColor(kind: string): string {
-  return kind === 'text3d' ? COLORS.text3d : COLORS.other;
+  return kind === 'text3d' ? 'var(--clip-text3d)' : 'var(--clip-green)';
 }

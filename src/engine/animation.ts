@@ -1,3 +1,5 @@
+import { easeAt } from './bezier';
+import { runExpression } from './expression';
 import { LAYER_FIELDS, readField, writeRaw } from './layerFields';
 import type { Animation, Keyframe, LayerField } from './layerFields';
 import type { Layer, Transform } from './layers';
@@ -23,7 +25,8 @@ export function withoutField(animation: Animation, field: LayerField): Animation
 /** Adds a keyframe, or replaces the one at the same time. */
 export function upsertKeyframe(frames: readonly Keyframe[], time: number, value: number): Keyframe[] {
   const rest = frames.filter((k) => !sameTime(k.time, time));
-  return [...rest, { time, value }].sort((a, b) => a.time - b.time);
+  const old = frames.find((k) => sameTime(k.time, time));
+  return [...rest, { ...old, time, value }].sort((a, b) => a.time - b.time);
 }
 
 /**
@@ -41,7 +44,9 @@ export function interpolate(frames: readonly Keyframe[], time: number): number |
     const b = frames[i + 1];
     if (time >= a.time && time < b.time) {
       const t = (time - a.time) / (b.time - a.time);
-      return a.value + (b.value - a.value) * t;
+      if (a.mode === 'hold') return a.value;
+      const p = a.mode === 'bezier' && a.curve ? easeAt(a.curve, t) : t;
+      return a.value + (b.value - a.value) * p;
     }
   }
   return last.value;
@@ -52,9 +57,13 @@ export function evaluateLayer(layer: Layer, time: number): Layer {
   let result = layer;
   for (const field of LAYER_FIELDS) {
     const frames = layer.animation[field];
-    if (frames === undefined) continue;
-    const value = interpolate(frames, time);
-    if (value === null) continue;
+    const lines = layer.expressions?.[field];
+    if (frames === undefined && lines === undefined) continue;
+    let value = (frames && interpolate(frames, time)) ?? readField(layer, field);
+    if (lines) {
+      const { start, duration } = layer;
+      value = runExpression(lines, { time, value, start, duration }).value;
+    }
     result = { ...result, ...writeRaw(result, field, value) };
   }
   return result;

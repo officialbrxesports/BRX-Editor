@@ -1,3 +1,5 @@
+import { rowKeyframeTimes } from '../../engine/animation';
+import { LAYER_FIELDS } from '../../engine/layerFields';
 import { useRef } from 'react';
 import type { PointerEvent } from 'react';
 import { dragClip } from '../../engine/clips';
@@ -73,6 +75,13 @@ export function ClipBar({ layer, span }: { layer: Layer; span: number }) {
       onClick={(e) => e.stopPropagation()}
     >
       {selected ? <span className="clip__handle clip__handle--l" data-edge="left">◂▸</span> : null}
+      {rowKeyframeTimes(layer, LAYER_FIELDS).map((k) => (
+        <span
+          key={k}
+          className="clip__dot"
+          style={{ left: `${((k - layer.start) / layer.duration) * 100}%` }}
+        />
+      ))}
       <LayerTypeIcon kind={layer.kind} className="clip__icon" />
       <span className="clip__name">{layer.name}</span>
       {selected ? <span className="clip__handle clip__handle--r" data-edge="right">◂▸</span> : null}

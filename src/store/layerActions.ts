@@ -1,3 +1,5 @@
+import type { Curve, KeyMode } from '../engine/bezier';
+import { KEYFRAME_EPSILON } from '../engine/animation';
 import {
   isAnimated,
   snapshotAll,
@@ -190,4 +192,33 @@ export function setMotionBlurDirection(direction: BlurDirection): void {
     { motionBlur: layer.motionBlur },
     { motionBlur: { ...layer.motionBlur, direction } },
   );
+}
+
+/** Sets the easing of the segment starting at `time`, on every channel of the row. */
+export function setSegmentCurve(
+  layerId: string,
+  rowKey: string,
+  time: number,
+  mode: KeyMode,
+  curve?: Curve,
+): void {
+  const layer = getLayer(layerId);
+  const def: RowDef | undefined = ROW_DEFS[rowKey];
+  if (!layer || !def) return;
+  const before = layer.animation;
+  const after = { ...before };
+  for (const field of def.fields) {
+    after[field] = before[field]?.map((k) =>
+      Math.abs(k.time - time) < KEYFRAME_EPSILON ? { ...k, mode, curve } : k,
+    );
+    if (after[field] === undefined) delete after[field];
+  }
+  const apply = (animation: typeof before): void =>
+    useEditorStore.setState((s) => ({
+      project: {
+        ...s.project,
+        layers: s.project.layers.map((l) => (l.id === layerId ? { ...l, animation } : l)),
+      },
+    }));
+  recordCommand('Curve', () => apply(after), () => apply(before));
 }

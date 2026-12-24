@@ -8,6 +8,9 @@
   --safe-left: env(safe-area-inset-left, 0px);
 
   --bg-card: var(--card);
+  --clip-green: #125c30;
+  --clip-text3d: #4b5a16;
+  --clip-select: #f0b400;
 }
 
 /*

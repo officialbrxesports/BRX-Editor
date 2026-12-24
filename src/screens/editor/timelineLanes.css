@@ -1,18 +1,22 @@
 .tl { display: flex; flex-direction: column; height: 100%; overflow: hidden; color: #fff; }
-.tl__bar { display: flex; align-items: center; gap: 8px; padding: 2px 8px; background: #1c1c1c; font-size: 13px; }
+.tl__bar { display: flex; align-items: center; gap: 8px; padding: 2px 8px; background: var(--header); color: var(--text); font-size: 13px; }
 .tl__title, .tl__info { flex: 1; text-align: center; white-space: nowrap; overflow: hidden; }
-.tl__info b { color: #2d8ceb; font-weight: 400; margin-right: 8px; }
+.tl__info button { border: 0; background: none; padding: 2px; font: inherit; color: var(--accent); margin-right: 6px; }
 .tl__btn { border: 1px solid #666; background: none; color: #fff; min-width: 26px; height: 24px; }
 .tl__body { flex: 1; display: flex; overflow-y: auto; align-items: flex-start; min-height: 0; }
 .tl__gutter { width: 6%; align-self: stretch; background: #999; flex: none; position: sticky; top: 0; }
 .tl__lanes { position: relative; flex: 1; min-height: 100%; overflow: hidden; }
 .tl__lane { position: relative; height: 32px; margin-bottom: 2px; }
 .clip { position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; border: 2px solid transparent; border-radius: 4px; overflow: hidden; white-space: nowrap; font-size: 12px; touch-action: none; user-select: none; cursor: grab; }
-.clip--on { border-color: #f0b400; }
+.clip--on { border-color: var(--clip-select); padding: 0 18px; }
 .clip__icon { width: 18px; height: 18px; flex: none; pointer-events: none; }
-.clip__handle { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding: 0 2px; color: #f0b400; font-size: 9px; cursor: ew-resize; }
+.clip__handle { position: absolute; top: 0; bottom: 0; width: 18px; display: flex; align-items: center; justify-content: center; background: var(--clip-select); color: #000; font-size: 9px; cursor: ew-resize; }
 .clip__handle--l { left: 0; }
 .clip__handle--r { right: 0; }
 .tl__head { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
 .tl__head.is-playing, .ruler__head.is-playing .ruler__line { background: #ff8c1a; }
 .ruler__band { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.ruler__head.is-playing .ruler__playhead { border-top-color: #ff8c1a; }
+.clip__dot { position: absolute; bottom: 2px; width: 5px; height: 5px; margin-left: -2px; border-radius: 50%; background: #ff5fa2; pointer-events: none; }
+.ruler__key { position: absolute; top: 2px; width: 7px; height: 7px; margin-left: -4px; transform: rotate(45deg); background: #ff5fa2; pointer-events: none; }
+.ruler__key.is-here { outline: 2px solid #fff; }

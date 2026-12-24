@@ -64,8 +64,18 @@ export function PropertyMenu({ layerId, rowKey }: PropertyMenuProps) {
         />
         <MenuRow icon={<MusicIcon />} label={t('audioReactor')} onClick={later} />
         <MenuRow icon={<WiggleIcon />} label={t('wiggleEditor')} onClick={later} />
-        <MenuRow icon={<CurveIcon />} label={t('curveEditor')} onClick={later} />
-        <MenuRow icon={<CodeFileIcon />} label={t('expressionEditor')} onClick={later} />
+        <MenuRow icon={<CurveIcon />} label={t('curveEditor')}
+          onClick={() => {
+            close();
+            useInspectorUi.getState().setCurveRow({ layerId, rowKey });
+          }}
+         />
+        <MenuRow icon={<CodeFileIcon />} label={t('expressionEditor')}
+          onClick={() => {
+            close();
+            useInspectorUi.getState().setCurveRow({ layerId, rowKey, expr: true });
+          }}
+         />
       </div>
     </div>
   );

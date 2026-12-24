@@ -8,6 +8,7 @@ import { useEditorStore } from '../../store/editorStore';
 import { useInspectorUi } from '../../store/inspectorUiStore';
 import { toggleRowAnimation } from '../../store/layerActions';
 import { KeyframeLane } from './KeyframeLane';
+import { KeyframeToolbar } from './KeyframeToolbar';
 import { StopwatchIcon } from './layerIcons';
 import { PropertyMenu } from './PropertyMenu';
 
@@ -25,6 +26,7 @@ interface PropRowProps {
  * the value area. An animated row is highlighted and gets a KeyFrames lane below it.
  */
 export function PropRow({ rowKey, label, more = false, onClick, children }: PropRowProps) {
+  const keySel = useInspectorUi((s) => s.keySel);
   const active = useInspectorUi((s) => s.dragRow === rowKey);
   const menuOpen = useInspectorUi((s) => s.propertyMenu !== null && s.propertyMenu.rowKey === rowKey);
   const openPropertyMenu = useInspectorUi((s) => s.openPropertyMenu);
@@ -72,7 +74,15 @@ export function PropRow({ rowKey, label, more = false, onClick, children }: Prop
         >
           <GearIcon />
         </button>
-        <span className="prow__label">{label}</span>
+        {layer !== null && animated && keySel?.rowKey === rowKey && keySel.layerId === layer.id &&
+        fields.some((f) => layer.animation[f]?.some((k) => Math.abs(k.time - keySel.time) < 1e-4)) ? (
+          <KeyframeToolbar layer={layer} fields={fields} rowKey={rowKey} time={keySel.time} />
+        ) : (
+          <span className="prow__label">
+            {label}
+            {layer !== null && fields.some((f) => layer.expressions?.[f]) ? ' ƒ' : ''}
+          </span>
+        )}
         {children}
       </div>
       {animated && layer !== null ? <KeyframeLane layer={layer} fields={fields} rowKey={rowKey} /> : null}

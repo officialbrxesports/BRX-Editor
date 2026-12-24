@@ -1,0 +1,52 @@
+.curve__header { display: flex; align-items: center; background: #f85048; color: #fff; padding: 4px 8px; }
+.curve__title { flex: 1; margin: 0; text-align: center; font-size: 1em; font-weight: 400; }
+.curve__back { border: 0; background: none; color: #fff; font-size: 1.3em; }
+.curve__body { flex: 1; display: flex; gap: 8px; padding: 8px; min-height: 0; background: var(--row); }
+.curve__presets { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+.curve__preset { width: 36px; height: 36px; flex: none; padding: 3px; border: 1px solid #555; background: none; }
+.curve__preset.is-on { border-color: var(--accent); }
+.curve__graph { flex: 1; display: flex; flex-direction: column; min-width: 0; color: var(--text); font-size: 12px; }
+.curve__graph > span:first-child { align-self: flex-end; }
+.curve__graph svg { flex: 1; min-height: 0; border: 1px solid #555; }
+.curve__graph path, .curve__preset path { fill: none; stroke: #3ddc5a; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.curve__graph line { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.curve__empty { padding: 16px; text-align: center; color: var(--text-dim); }
+.expr { flex: 1; overflow-y: auto; min-height: 0; padding: 4px; background: var(--row); color: var(--text); font-size: 13px; }
+.expr__value { text-align: right; color: var(--accent); padding: 4px; }
+.expr__line { display: flex; gap: 8px; width: 100%; min-height: 26px; border: 0; background: none; color: inherit; text-align: left; font-family: monospace; }
+.expr__line b { color: var(--text-dim); font-weight: 400; }
+.expr__error { margin: 0 0 4px 20px; color: #ff5a52; }
+.expr__examples { font-size: 1em; margin: 12px 0 4px; }
+.expr__link { display: block; border: 0; background: none; color: var(--accent); padding: 4px 0; text-align: left; font-family: monospace; }
+.expr__dialog { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 8px; padding: 8px; background: #fff; }
+.expr__dialog input { flex: 1; min-width: 0; font-size: 16px; }
+.klane__track--green { background: var(--clip-green); touch-action: none; }
+.klane__head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); pointer-events: none; }
+.klane__track .klane__key { background: #aaa; touch-action: none; }
+.klane__track .klane__key.is-on { background: var(--clip-select); }
+.ktoast { position: fixed; z-index: 30; top: 40%; left: 50%; transform: translateX(-50%); background: #ff8c1a; color: #fff; padding: 6px 12px; border-radius: 6px; white-space: pre; pointer-events: none; }
+.ktools { flex: 1; display: flex; gap: 6px; }
+.ktools button, .curve__tools button { min-width: 30px; height: 28px; border: 1px solid #666; background: none; color: var(--text); }
+.ktools svg { width: 18px; height: 18px; }
+.curve__body { position: relative; }
+.curve__tools { display: flex; flex-direction: column; gap: 4px; }
+.curve__tools button.is-on { border-color: var(--accent); }
+.curve__menu { position: absolute; z-index: 5; left: 44px; top: 8px; display: flex; flex-direction: column; background: var(--header); }
+.curve__menu button { border: 0; background: none; color: var(--text); padding: 8px 14px; text-align: left; }
+.curve__menu button:disabled { opacity: 0.4; }
+.cgrid { position: relative; flex: 1; min-height: 0; margin: 6px; touch-action: none; border: 1px solid #555; background: repeating-linear-gradient(90deg, #333 0 1px, transparent 1px 10%), repeating-linear-gradient(#333 0 1px, transparent 1px 10%); }
+.cgrid svg { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.cgrid path.cgrid__arm { stroke: #ffd000; }
+.cgrid path.cgrid__head { stroke: var(--accent); }
+.cgrid path.cgrid__guide { stroke-dasharray: 4; }
+.cgrid__key, .cgrid__handle { position: absolute; width: 14px; height: 14px; transform: translate(-50%, -50%); background: #999; }
+.cgrid__key.is-on { background: var(--clip-select); }
+.cgrid__handle { border-radius: 50%; background: #fff; }
+.expr__doc { white-space: pre-wrap; font-size: 12px; margin: 4px 0; }
+.eprow { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--row); color: var(--text); font-size: 13px; }
+.eprow button { display: flex; border: 0; background: none; padding: 0; color: var(--text); }
+.eprow button.is-on { color: var(--accent); }
+.eprow svg { width: 18px; height: 18px; flex: none; }
+.eprow__name { flex: 1; }
+.eprow__value { color: var(--accent); white-space: pre; }
+.cgrid path.cgrid__ghost { stroke: #888; }

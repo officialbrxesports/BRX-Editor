@@ -1,3 +1,4 @@
+import type { LayerField } from './layerFields';
 import { defaultDuration } from './clips';
 import { createId } from './ids';
 import type { Animation } from './layerFields';
@@ -62,6 +63,8 @@ export interface Layer {
   duration: number;
   /** 1 = 100% (used by Video later). */
   stretch: number;
+  /** Expression lines per field. */
+  expressions?: Partial<Record<LayerField, string[]>>;
   kind: LayerKind;
   name: string;
   visible: boolean;

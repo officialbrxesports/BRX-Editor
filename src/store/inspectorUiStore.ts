@@ -31,6 +31,10 @@ interface InspectorUiState {
   toggleTransformMenu: () => void;
   closeTransformMenu: () => void;
   setDragRow: (key: string | null) => void;
+  curveRow: { layerId: string; rowKey: string; expr?: boolean } | null;
+  setCurveRow: (row: { layerId: string; rowKey: string; expr?: boolean } | null) => void;
+  keySel: { layerId: string; rowKey: string; time: number } | null;
+  setKeySel: (sel: { layerId: string; rowKey: string; time: number } | null) => void;
   openValueDialog: (layerId: string, field: LayerField) => void;
   closeValueDialog: () => void;
   openPropertyMenu: (menu: PropertyMenuState) => void;
@@ -48,6 +52,10 @@ export const useInspectorUi = create<InspectorUiState>()((set) => ({
   valueDialog: null,
   propertyMenu: null,
   clipboard: null,
+  curveRow: null,
+  keySel: null,
+  setKeySel: (keySel) => set({ keySel }),
+  setCurveRow: (curveRow) => set({ curveRow }),
 
   toggleMore: () => set((s) => ({ moreExpanded: !s.moreExpanded })),
   toggleBlur: () => set((s) => ({ blurExpanded: !s.blurExpanded })),
@@ -60,5 +68,5 @@ export const useInspectorUi = create<InspectorUiState>()((set) => ({
   closePropertyMenu: () => set({ propertyMenu: null }),
   setClipboard: (transform) => set({ clipboard: transform }),
   resetTransient: () =>
-    set({ transformMenuOpen: false, dragRow: null, valueDialog: null, propertyMenu: null }),
+    set({ transformMenuOpen: false, dragRow: null, curveRow: null, keySel: null, valueDialog: null, propertyMenu: null }),
 }));

@@ -1,3 +1,4 @@
+import type { Curve, KeyMode } from './bezier';
 import type { Layer } from './layers';
 
 /** Every number the Inspector lets the user drag (and animate). */
@@ -22,6 +23,9 @@ export interface Keyframe {
   /** Seconds. */
   time: number;
   value: number;
+  /** Shape of the segment starting here; missing = linear (old projects). */
+  mode?: KeyMode;
+  curve?: Curve;
 }
 
 /**

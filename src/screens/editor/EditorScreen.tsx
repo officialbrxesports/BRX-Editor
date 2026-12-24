@@ -8,6 +8,8 @@ import { useBackHandler } from '../../platform/useBackHandler';
 import { useEditorStore } from '../../store/editorStore';
 import { useInspectorUi } from '../../store/inspectorUiStore';
 import { useTimeStore } from '../../store/timeStore';
+import { ExpressionPanel } from './ExpressionPanel';
+import { CurvePanel } from './CurvePanel';
 import { InspectorPanel } from './InspectorPanel';
 import { LayerBar } from './LayerBar';
 import { LayerMenu } from './LayerMenu';
@@ -35,6 +37,7 @@ export function EditorScreen() {
   const resetTime = useTimeStore((s) => s.reset);
   const pausePlayback = useTimeStore((s) => s.pause);
   const timelineOpen = useEditorStore((s) => s.timelineOpen);
+  const curveRow = useInspectorUi((s) => s.curveRow);
   const topRef = useRef<HTMLDivElement>(null);
 
   usePlayback();
@@ -84,7 +87,13 @@ export function EditorScreen() {
   return (
     <div className="editor">
       <div className="editor__top" ref={topRef}>
-        <InspectorPanel />
+        {curveRow === null ? (
+          <InspectorPanel />
+        ) : curveRow.expr ? (
+          <ExpressionPanel {...curveRow} />
+        ) : (
+          <CurvePanel {...curveRow} />
+        )}
 
         <div className="editor__right">
           <PreviewPane />

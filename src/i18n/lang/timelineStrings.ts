@@ -1,16 +1,16 @@
 import type { LanguageId } from '../index';
 
-export type TimelineKey = 'timelineRoot' | 'clipStart' | 'clipDuration';
+export type TimelineKey = 'timelineRoot' | 'clipStart' | 'clipDuration' | 'curveNeedKeys' | 'exprEmpty' | 'exprError' | 'exprExamples' | 'exprDoc' | 'toEasy' | 'toAdvanced' | 'copyCurve' | 'pasteCurve' | 'pasteAll';
 
 export const timelineStrings: Record<LanguageId, Record<TimelineKey, string>> = {
-  en: { timelineRoot: 'Time Line(Root)', clipStart: 'Start', clipDuration: 'Duration' },
-  zh: { timelineRoot: '时间线(根)', clipStart: '开始', clipDuration: '时长' },
-  ja: { timelineRoot: 'タイムライン(ルート)', clipStart: '開始', clipDuration: '長さ' },
-  ko: { timelineRoot: '타임라인(루트)', clipStart: '시작', clipDuration: '길이' },
-  ru: { timelineRoot: 'Таймлайн(Корень)', clipStart: 'Начало', clipDuration: 'Длительность' },
-  fr: { timelineRoot: 'Chronologie(Racine)', clipStart: 'Début', clipDuration: 'Durée' },
-  de: { timelineRoot: 'Zeitleiste(Stamm)', clipStart: 'Start', clipDuration: 'Dauer' },
-  es: { timelineRoot: 'Línea de tiempo(Raíz)', clipStart: 'Inicio', clipDuration: 'Duración' },
-  ar: { timelineRoot: 'الخط الزمني(الجذر)', clipStart: 'البداية', clipDuration: 'المدة' },
-  pt: { timelineRoot: 'Linha do tempo(Raiz)', clipStart: 'Início', clipDuration: 'Duração' },
+  en: { timelineRoot: 'Time Line(Root)', clipStart: 'Start', clipDuration: 'Duration', curveNeedKeys: 'Add 2 keyframes first', exprEmpty: 'Click to enter an expression', exprError: 'Expression error', exprExamples: 'Examples', exprDoc: 'Document', toEasy: 'Switch to Easy Mode', toAdvanced: 'Switch to Advanced Mode', copyCurve: 'Copy Curve', pasteCurve: 'Paste Curve', pasteAll: 'Paste Curve to All' },
+  zh: { timelineRoot: '时间线(根)', clipStart: '开始', clipDuration: '时长', curveNeedKeys: '请先添加2个关键帧', exprEmpty: '点击输入表达式', exprError: '表达式错误', exprExamples: '示例', exprDoc: '文档', toEasy: '切换到简易模式', toAdvanced: '切换到高级模式', copyCurve: '复制曲线', pasteCurve: '粘贴曲线', pasteAll: '粘贴曲线到全部' },
+  ja: { timelineRoot: 'タイムライン(ルート)', clipStart: '開始', clipDuration: '長さ', curveNeedKeys: '先にキーフレームを2つ追加してください', exprEmpty: 'タップして式を入力', exprError: '式のエラー', exprExamples: 'サンプル', exprDoc: 'ドキュメント', toEasy: '簡単モードに切替', toAdvanced: '詳細モードに切替', copyCurve: 'カーブをコピー', pasteCurve: 'カーブを貼り付け', pasteAll: 'すべてに貼り付け' },
+  ko: { timelineRoot: '타임라인(루트)', clipStart: '시작', clipDuration: '길이', curveNeedKeys: '먼저 키프레임 2개를 추가하세요', exprEmpty: '탭하여 표현식 입력', exprError: '표현식 오류', exprExamples: '예제', exprDoc: '문서', toEasy: '간편 모드로 전환', toAdvanced: '고급 모드로 전환', copyCurve: '곡선 복사', pasteCurve: '곡선 붙여넣기', pasteAll: '모두에 곡선 붙여넣기' },
+  ru: { timelineRoot: 'Таймлайн(Корень)', clipStart: 'Начало', clipDuration: 'Длительность', curveNeedKeys: 'Сначала добавьте 2 ключевых кадра', exprEmpty: 'Нажмите, чтобы ввести выражение', exprError: 'Ошибка выражения', exprExamples: 'Примеры', exprDoc: 'Документация', toEasy: 'Простой режим', toAdvanced: 'Расширенный режим', copyCurve: 'Копировать кривую', pasteCurve: 'Вставить кривую', pasteAll: 'Вставить ко всем' },
+  fr: { timelineRoot: 'Chronologie(Racine)', clipStart: 'Début', clipDuration: 'Durée', curveNeedKeys: 'Ajoutez d’abord 2 images clés', exprEmpty: 'Touchez pour saisir une expression', exprError: 'Erreur d’expression', exprExamples: 'Exemples', exprDoc: 'Documentation', toEasy: 'Passer en mode facile', toAdvanced: 'Passer en mode avancé', copyCurve: 'Copier la courbe', pasteCurve: 'Coller la courbe', pasteAll: 'Coller la courbe partout' },
+  de: { timelineRoot: 'Zeitleiste(Stamm)', clipStart: 'Start', clipDuration: 'Dauer', curveNeedKeys: 'Zuerst 2 Keyframes hinzufügen', exprEmpty: 'Tippen, um einen Ausdruck einzugeben', exprError: 'Fehler im Ausdruck', exprExamples: 'Beispiele', exprDoc: 'Dokumentation', toEasy: 'Zum einfachen Modus', toAdvanced: 'Zum erweiterten Modus', copyCurve: 'Kurve kopieren', pasteCurve: 'Kurve einfügen', pasteAll: 'Kurve überall einfügen' },
+  es: { timelineRoot: 'Línea de tiempo(Raíz)', clipStart: 'Inicio', clipDuration: 'Duración', curveNeedKeys: 'Primero añade 2 fotogramas clave', exprEmpty: 'Toca para escribir una expresión', exprError: 'Error en la expresión', exprExamples: 'Ejemplos', exprDoc: 'Documentación', toEasy: 'Cambiar a modo fácil', toAdvanced: 'Cambiar a modo avanzado', copyCurve: 'Copiar curva', pasteCurve: 'Pegar curva', pasteAll: 'Pegar curva a todo' },
+  ar: { timelineRoot: 'الخط الزمني(الجذر)', clipStart: 'البداية', clipDuration: 'المدة', curveNeedKeys: 'أضف إطارين رئيسيين أولاً', exprEmpty: 'انقر لإدخال تعبير', exprError: 'خطأ في التعبير', exprExamples: 'أمثلة', exprDoc: 'المستندات', toEasy: 'التبديل إلى الوضع السهل', toAdvanced: 'التبديل إلى الوضع المتقدم', copyCurve: 'نسخ المنحنى', pasteCurve: 'لصق المنحنى', pasteAll: 'لصق المنحنى على الكل' },
+  pt: { timelineRoot: 'Linha do tempo(Raiz)', clipStart: 'Início', clipDuration: 'Duração', curveNeedKeys: 'Primeiro adicione 2 quadros-chave', exprEmpty: 'Toque para inserir uma expressão', exprError: 'Erro na expressão', exprExamples: 'Exemplos', exprDoc: 'Documentação', toEasy: 'Mudar para modo fácil', toAdvanced: 'Mudar para modo avançado', copyCurve: 'Copiar curva', pasteCurve: 'Colar curva', pasteAll: 'Colar curva em tudo' },
 };

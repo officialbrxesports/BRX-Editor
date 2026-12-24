@@ -1,3 +1,5 @@
+import { rowKeyframeTimes } from '../../engine/animation';
+import { LAYER_FIELDS } from '../../engine/layerFields';
 import { clipColor, timeToPercent } from './timelineMap';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { formatTimecode } from '../../engine/timecode';
@@ -63,6 +65,8 @@ export function TimeRuler() {
   const selected = layers.find((l) => l.id === selectedId);
   const bands = selected ? [selected] : layers;
 
+  const keyTimes = selected ? rowKeyframeTimes(selected, LAYER_FIELDS) : [];
+
   const ticks = Array.from({ length: TICK_COUNT + 1 }, (_, i) => i);
 
   return (
@@ -87,6 +91,13 @@ export function TimeRuler() {
               background: clipColor(l.kind),
               opacity: selected ? 1 : 0.75,
             }}
+          />
+        ))}
+        {keyTimes.map((k) => (
+          <span
+            key={k}
+            className={Math.abs(k - time) < 0.001 ? 'ruler__key is-here' : 'ruler__key'}
+            style={{ left: `${toPercent(k)}%` }}
           />
         ))}
         <span className={playing ? 'ruler__head is-playing' : 'ruler__head'} style={{ left: `${toPercent(time)}%` }}>
