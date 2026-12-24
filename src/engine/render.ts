@@ -1,4 +1,5 @@
 import { evaluateLayer } from './animation';
+import { drawText } from './textRender';
 import { activeAt } from './clips';
 import type { BorderMode, Layer } from './layers';
 import type { LayerSource } from './layerSource';
@@ -130,7 +131,7 @@ function renderLayer(ctx: CanvasRenderingContext2D, source: Layer, options: Rend
   const layer = evaluateLayer(source, options.time);
   const rect = layerRect(layer, width, height);
   const src = layerSource(layer);
-  if (rect === null || src === null) return;
+  if (rect === null || (src === null && layer.kind !== 'text')) return;
 
   const tf = layer.transform;
   if (tf.scale.x === 0 || tf.scale.y === 0) return;
@@ -146,7 +147,8 @@ function renderLayer(ctx: CanvasRenderingContext2D, source: Layer, options: Rend
   ctx.rotate(layerAngle(layer));
   ctx.scale(tf.scale.x, tf.scale.y);
   ctx.translate(-pivot.x, -pivot.y);
-  drawBorder(ctx, src, rect, layer.border, bounds);
+  if (src !== null) drawBorder(ctx, src, rect, layer.border, bounds);
+  else drawText(ctx, layer, rect, width, options.time - layer.start);
   ctx.restore();
 }
 

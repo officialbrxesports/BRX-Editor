@@ -1,3 +1,4 @@
+import { layerLabel } from '../../engine/textProps';
 import { rowKeyframeTimes } from '../../engine/animation';
 import { LAYER_FIELDS } from '../../engine/layerFields';
 import { useRef } from 'react';
@@ -83,7 +84,7 @@ export function ClipBar({ layer, span }: { layer: Layer; span: number }) {
         />
       ))}
       <LayerTypeIcon kind={layer.kind} className="clip__icon" />
-      <span className="clip__name">{layer.name}</span>
+      <span className="clip__name">{layerLabel(layer)}</span>
       {selected ? <span className="clip__handle clip__handle--r" data-edge="right">◂▸</span> : null}
     </div>
   );

@@ -41,7 +41,15 @@ export function KeyframeLane({ layer, fields, rowKey }: Props) {
   const select = (at: number) =>
     useInspectorUi.getState().setKeySel({ layerId: layer.id, rowKey, time: at });
 
+  const press = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
+  const pressDown = (e: PointerEvent<HTMLDivElement>) => {
+    press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp };
+  };
   const tapEmpty = (e: PointerEvent<HTMLDivElement>) => {
+    const s = press.current;
+    press.current = null;
+    if (!s || s.id !== e.pointerId || e.timeStamp - s.at >= 500) return;
+    if (Math.hypot(e.clientX - s.x, e.clientY - s.y) >= 6) return;
     const r = e.currentTarget.getBoundingClientRect();
     const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
     const at = snapToFrame(layer.start + f * layer.duration, fps);
@@ -85,7 +93,7 @@ export function KeyframeLane({ layer, fields, rowKey }: Props) {
       >
         {here ? <MinusCircleIcon /> : <PlusCircleIcon />}
       </button>
-      <div className="klane__track klane__track--green" onPointerDown={tapEmpty}>
+      <div className="klane__track klane__track--green" onPointerDown={pressDown} onPointerUp={tapEmpty} onPointerCancel={() => (press.current = null)}>
         <span className="klane__label">{t('keyFrames')}</span>
         <span className="klane__head" style={{ left: `${percent(time)}%` }} />
         {times.map((v, i) => (

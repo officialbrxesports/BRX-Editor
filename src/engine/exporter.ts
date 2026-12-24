@@ -1,3 +1,4 @@
+import { loadFonts } from './textLayout';
 import { renderProject } from './render';
 import type { Project } from './project';
 
@@ -41,6 +42,7 @@ function sleep(ms: number): Promise<void> {
  * and the export settings dialog (resolution, quality, format) was not recorded.
  */
 export async function exportVideo(project: Project, options: ExportOptions): Promise<ExportResult> {
+  await loadFonts();
   const mime = pickMimeType();
   if (mime === null) throw new ExportUnsupportedError('No video recorder available');
 

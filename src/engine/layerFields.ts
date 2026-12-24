@@ -1,8 +1,11 @@
+import { textOf } from './textProps';
 import type { Curve, KeyMode } from './bezier';
 import type { Layer } from './layers';
 
 /** Every number the Inspector lets the user drag (and animate). */
 export const LAYER_FIELDS = [
+  'fontSize',
+  'spacing',
   'posX',
   'posY',
   'scaleX',
@@ -38,6 +41,10 @@ export function readField(layer: Layer, field: LayerField): number {
   const tf = layer.transform;
   const mb = layer.motionBlur;
   switch (field) {
+    case 'fontSize':
+      return textOf(layer).fontSize;
+    case 'spacing':
+      return textOf(layer).spacing;
     case 'posX':
       return tf.position.x;
     case 'posY':
@@ -72,6 +79,9 @@ export function writeRaw(layer: Layer, field: LayerField, value: number): Partia
   const tf = layer.transform;
   const mb = layer.motionBlur;
   switch (field) {
+    case 'fontSize':
+    case 'spacing':
+      return { textProps: { ...layer.textProps, [field]: value } };
     case 'posX':
       return { transform: { ...tf, position: { ...tf.position, x: value } } };
     case 'posY':

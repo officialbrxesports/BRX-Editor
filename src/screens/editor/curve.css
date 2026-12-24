@@ -20,7 +20,7 @@
 .expr__link { display: block; border: 0; background: none; color: var(--accent); padding: 4px 0; text-align: left; font-family: monospace; }
 .expr__dialog { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 8px; padding: 8px; background: #fff; }
 .expr__dialog input { flex: 1; min-width: 0; font-size: 16px; }
-.klane__track--green { background: var(--clip-green); touch-action: none; }
+.klane__track--green { background: var(--clip-green); touch-action: pan-y; }
 .klane__head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); pointer-events: none; }
 .klane__track .klane__key { background: #aaa; touch-action: none; }
 .klane__track .klane__key.is-on { background: var(--clip-select); }
@@ -50,3 +50,5 @@
 .eprow__name { flex: 1; }
 .eprow__value { color: var(--accent); white-space: pre; }
 .cgrid path.cgrid__ghost { stroke: #888; }
+.tsel, .ttext { margin-left: auto; min-width: 0; max-width: 60%; border: 0; background: var(--row); color: var(--accent); font: inherit; }
+.ttext { font-size: 0.8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

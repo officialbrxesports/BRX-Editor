@@ -74,3 +74,4 @@
 .sel__dot {
   fill: #d0d0d0;
 }
+.sel--text .sel__sq { fill: #ff8c1a; }

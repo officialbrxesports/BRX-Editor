@@ -31,6 +31,15 @@ export const ROW_DEFS: Record<string, RowDef> = {
     fields: ['opacity'],
     reset: (l) => ({ transform: { ...l.transform, opacity: defaultTransform().opacity } }),
   },
+  fontSize: {
+    fields: ['fontSize'],
+    reset: (l) => ({ textProps: { ...l.textProps, fontSize: 0.5 } }),
+  },
+  spacing: {
+    fields: ['spacing'],
+    reset: (l) => ({ textProps: { ...l.textProps, spacing: 0 } }),
+  },
+  textStatic: { fields: [], reset: () => ({}) },
   linkTo: { fields: [], reset: () => ({ linkTo: null }) },
   border: { fields: [], reset: () => ({ border: 'clamp' }) },
   mbEnable: {

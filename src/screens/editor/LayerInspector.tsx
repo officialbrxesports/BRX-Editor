@@ -14,6 +14,7 @@ import {
   StopwatchIcon,
   WarnIcon,
 } from './layerIcons';
+import { TextInspector } from './TextInspector';
 import { TransformSection } from './TransformSection';
 
 interface PropRow {
@@ -74,6 +75,7 @@ export function LayerInspector({ layer }: LayerInspectorProps) {
         </div>
       ) : null}
 
+      {layer.kind === 'text' ? <TransformSection layer={layer} /> : null}
       <section className="lsect">
         <div className="lsect__head">
           <LayerTypeIcon kind={layer.kind} className="lsect__type" />
@@ -96,6 +98,15 @@ export function LayerInspector({ layer }: LayerInspectorProps) {
           </button>
         </div>
 
+        {layer.kind === 'text' ? (
+          <>
+            <div className="lwarn">
+              <WarnIcon className="lwarn__icon" />
+              <span>{t('textAnimationsNote')}</span>
+            </div>
+            <TextInspector layer={layer} />
+          </>
+        ) : null}
         {layer.kind === 'text3d' ? (
           <>
             <div className="lwarn">

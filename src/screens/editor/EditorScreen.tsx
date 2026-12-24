@@ -25,6 +25,7 @@ import { TimeRuler } from './TimeRuler';
 import { Toast } from './Toast';
 import { TransportBar } from './TransportBar';
 import { usePlayback } from './usePlayback';
+import { TextDialog } from './TextDialog';
 import { ValueDialog } from './ValueDialog';
 import { WarningDialog } from './WarningDialog';
 
@@ -120,6 +121,7 @@ export function EditorScreen() {
       {picker !== null ? <ActivePicker id={picker} /> : null}
       {sizeField !== null ? <SizeDialog field={sizeField} /> : null}
       <ValueDialog />
+      <TextDialog />
       <LayerMenu />
       <Toast />
       <WarningDialog />

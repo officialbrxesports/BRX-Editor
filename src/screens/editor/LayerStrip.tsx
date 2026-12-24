@@ -1,3 +1,4 @@
+import { layerLabel } from '../../engine/textProps';
 import { t } from '../../i18n';
 import { PlusIcon } from '../../components/icons';
 import type { Layer } from '../../engine/layers';
@@ -24,7 +25,7 @@ function LayerChip({ layer, selected, onSelect }: LayerChipProps) {
       {layer.kind === 'image' && layer.media !== null ? (
         <div className="lchip__img" style={{ backgroundImage: `url("${layer.media.url}")` }} />
       ) : null}
-      <span className="lchip__band">{layer.name}</span>
+      <span className="lchip__band">{layerLabel(layer)}</span>
       <LayerTypeIcon kind={layer.kind} className="lchip__icon" />
     </button>
   );

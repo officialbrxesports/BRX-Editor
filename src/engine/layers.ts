@@ -1,3 +1,4 @@
+import type { TextProps } from './textProps';
 import type { LayerField } from './layerFields';
 import { defaultDuration } from './clips';
 import { createId } from './ids';
@@ -63,6 +64,7 @@ export interface Layer {
   duration: number;
   /** 1 = 100% (used by Video later). */
   stretch: number;
+  textProps?: Partial<TextProps>;
   /** Expression lines per field. */
   expressions?: Partial<Record<LayerField, string[]>>;
   kind: LayerKind;

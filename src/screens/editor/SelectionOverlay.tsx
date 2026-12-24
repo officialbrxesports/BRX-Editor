@@ -1,3 +1,4 @@
+import { useInspectorUi } from '../../store/inspectorUiStore';
 import { activeAt } from '../../engine/clips';
 import { useTimeStore } from '../../store/timeStore';
 import { useRef } from 'react';
@@ -148,8 +149,13 @@ export function SelectionOverlay({ layer, width, height, view }: SelectionOverla
   const points = corners.map((c) => `${c.x},${c.y}`).join(' ');
 
   return (
-    <svg className="sel" ref={rootRef}>
-      <polygon className="sel__move" points={points} {...bind('move')} />
+    <svg className={layer.kind === 'text' ? 'sel sel--text' : 'sel'} ref={rootRef}>
+      <polygon className="sel__move" points={points}
+        {...bind('move')}
+        onDoubleClick={() => {
+          if (layer.kind === 'text') useInspectorUi.getState().setTextEdit(layer.id);
+        }}
+      />
       <polygon className="sel__box" points={points} />
       {POINT_HANDLES.map((id) => {
         const at = toScreen(localToCanvas(layer, rect, width, height, handleLocal(rect, id)));

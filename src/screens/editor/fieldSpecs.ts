@@ -18,6 +18,8 @@ export interface FieldSpec {
 
 // TODO(next recording): drag sensitivities and ranges are not measurable from screenshots.
 export const FIELD_SPECS: Record<LayerField, FieldSpec> = {
+  fontSize: { labelKey: 'propFontSize', axis: '', history: 'Font Size', step: 0.004, decimals: 2, min: 0.01, max: 5 },
+  spacing: { labelKey: 'propSpacing', axis: '', history: 'Spacing', step: 0.1, decimals: 0, min: -20, max: 100 },
   posX: { labelKey: 'propPosition', axis: 'X', history: 'Position', step: 0.004, decimals: 2, min: -100, max: 100 },
   posY: { labelKey: 'propPosition', axis: 'Y', history: 'Position', step: 0.004, decimals: 2, min: -100, max: 100 },
   scaleX: { labelKey: 'propScale', axis: 'X', history: 'Scale', step: 0.004, decimals: 2, min: -100, max: 100 },

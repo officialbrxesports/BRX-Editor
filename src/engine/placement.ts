@@ -1,4 +1,5 @@
 import type { Layer, Vec2 } from './layers';
+import { textLayout } from './textLayout';
 
 export interface Rect {
   x: number;
@@ -19,6 +20,10 @@ export function layerRect(layer: Layer, canvasW: number, canvasH: number): Rect 
     const fit = Math.min(canvasW / layer.media.width, canvasH / layer.media.height);
     const width = layer.media.width * fit;
     const height = layer.media.height * fit;
+    return { x: (canvasW - width) / 2, y: (canvasH - height) / 2, width, height };
+  }
+  if (layer.kind === 'text') {
+    const { width, height } = textLayout(layer, canvasW);
     return { x: (canvasW - width) / 2, y: (canvasH - height) / 2, width, height };
   }
   // TODO(next recording): fill size/parameters; for now a fill covers the whole canvas.
