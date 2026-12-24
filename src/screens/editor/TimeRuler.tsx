@@ -1,5 +1,5 @@
+import { clipColor, timeToPercent } from './timelineMap';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { LAYER_RULER_COLOR } from '../../engine/layers';
 import { formatTimecode } from '../../engine/timecode';
 import { snapToFrame } from '../../engine/timeline';
 import { useEditorStore } from '../../store/editorStore';
@@ -38,12 +38,9 @@ function labelClass(fraction: number): string {
 export function TimeRuler() {
   const fps = useEditorStore((s) => s.project.fps);
   const duration = useEditorStore((s) => s.project.duration);
-  // The ruler takes the colour of the selected layer's kind (screenshot 09).
-  const tint = useEditorStore((s) => {
-    const layer = s.project.layers.find((l) => l.id === s.selectedId);
-    return layer ? LAYER_RULER_COLOR[layer.kind] : undefined;
-  });
-
+  const layers = useEditorStore((s) => s.project.layers);
+  const selectedId = useEditorStore((s) => s.selectedId);
+  const playing = useTimeStore((s) => s.playing);
   const time = useTimeStore((s) => s.time);
   const zoom = useTimeStore((s) => s.zoom);
   const viewStart = useTimeStore((s) => s.viewStart);
@@ -51,7 +48,7 @@ export function TimeRuler() {
   const pause = useTimeStore((s) => s.pause);
 
   const span = duration / zoom;
-  const toPercent = (t: number): number => ((t - viewStart) / span) * 100;
+  const toPercent = (t: number): number => timeToPercent(t, viewStart, span);
 
   // Press or drag on the ruler to move the playhead (snaps to frames).
   const scrub = (e: ReactPointerEvent<HTMLElement>) => {
@@ -62,6 +59,9 @@ export function TimeRuler() {
     seek(snapToFrame(viewStart + f * span, fps), duration);
   };
   const drag = useDragHandlers(scrub, scrub);
+
+  const selected = layers.find((l) => l.id === selectedId);
+  const bands = selected ? [selected] : layers;
 
   const ticks = Array.from({ length: TICK_COUNT + 1 }, (_, i) => i);
 
@@ -76,8 +76,20 @@ export function TimeRuler() {
         })}
       </div>
 
-      <div className="ruler__body" style={tint ? { background: tint } : undefined} {...drag}>
-        <span className="ruler__head" style={{ left: `${toPercent(time)}%` }}>
+      <div className="ruler__body" {...drag}>
+        {bands.map((l) => (
+          <span
+            key={l.id}
+            className="ruler__band"
+            style={{
+              left: `${toPercent(l.start)}%`,
+              width: `${(l.duration / span) * 100}%`,
+              background: clipColor(l.kind),
+              opacity: selected ? 1 : 0.75,
+            }}
+          />
+        ))}
+        <span className={playing ? 'ruler__head is-playing' : 'ruler__head'} style={{ left: `${toPercent(time)}%` }}>
           <span className="ruler__playhead" />
           <span className="ruler__line" />
         </span>

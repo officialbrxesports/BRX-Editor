@@ -1,13 +1,15 @@
 import { create } from 'zustand';
 import { History } from '../engine/history';
 import type { Command } from '../engine/history';
-import { createLayer } from '../engine/layers';
+import { computeDuration, splitLayer } from '../engine/clips';
+import { createLayer, createLayerId } from '../engine/layers';
 import type { FillId, Layer, LayerKind } from '../engine/layers';
 import { fitToLimits, isFourKClass } from '../engine/media';
 import type { MediaInfo } from '../engine/media';
 import { MAX_SIZE, MIN_SIZE, createProject, resolutionForRatio } from '../engine/project';
 import type { PreviewRenderMode, Project, RatioId, Resolution } from '../engine/project';
 import { useInspectorUi } from './inspectorUiStore';
+import { useTimeStore } from './timeStore';
 
 export type PickerId =
   | 'ratio'
@@ -73,6 +75,9 @@ interface EditorState {
   /** Set to the project size when the "4K Video is not recommended" dialog should show. */
   warning: Resolution | null;
 
+  timelineOpen: boolean;
+  toggleTimeline: () => void;
+  splitSelected: () => void;
   newProject: () => void;
   setRatio: (ratio: RatioId) => void;
   setFps: (fps: number) => void;
@@ -148,6 +153,24 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     fillTab: 'pattern',
     layerMenu: null,
     warning: null,
+    timelineOpen: false,
+    toggleTimeline: () => set((s) => ({ timelineOpen: !s.timelineOpen })),
+
+    splitSelected: () => {
+      const { project, selectedId } = get();
+      const original = project.layers.find((l) => l.id === selectedId);
+      if (!original) return;
+      const parts = splitLayer(original, useTimeStore.getState().time, createLayerId());
+      if (!parts) return;
+      const [first, second] = parts;
+      const before = project.layers;
+      const after = before.flatMap((l) => (l.id === original.id ? [first, second] : [l]));
+      runCommand(
+        'Split Layer',
+        () => set((s) => ({ project: { ...s.project, layers: after }, selectedId: second.id })),
+        () => set((s) => ({ project: { ...s.project, layers: before }, selectedId: original.id })),
+      );
+    },
 
     newProject: () => {
       history.clear();
@@ -234,6 +257,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         fillId: spec.fillId,
         media: spec.media ?? null,
       });
+      layer.start = useTimeStore.getState().time;
       const previous = get().selectedId;
       runCommand(
         'Add Layer',
@@ -252,6 +276,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     importImageLayer: (media, name) => {
       const p = get().project;
       const layer = createLayer({ kind: 'image', name, fillId: null, media });
+      layer.start = useTimeStore.getState().time;
       // Assumption: the first imported media sets the project to a Custom ratio at the
       // media's own size (screenshots 05, 12). Later media leave the project unchanged.
       const firstMedia = !p.layers.some((l) => l.media !== null);
@@ -318,7 +343,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       if (index < 0) return;
       const original = project.layers[index];
       // Assumption: the copy keeps the same name and sits right after the original.
-      const copy: Layer = { ...createLayer({ ...original }), ...original, id: createLayerIdFor() };
+      const copy: Layer = { ...original, id: createLayerId() };
       runCommand(
         'Duplicate Layer',
         () => {
@@ -382,3 +407,9 @@ export function recordCommand(label: string, apply: () => void, revert: () => vo
   history.execute({ label, apply, revert });
   useEditorStore.setState({ canUndo: history.canUndo, canRedo: history.canRedo });
 }
+
+// Project duration always follows the layers.
+useEditorStore.subscribe(({ project }) => {
+  const duration = computeDuration(project.layers);
+  if (duration !== project.duration) useEditorStore.setState({ project: { ...project, duration } });
+});

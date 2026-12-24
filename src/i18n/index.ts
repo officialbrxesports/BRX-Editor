@@ -12,6 +12,8 @@ import { layerEn, layerStrings } from './lang/layerStrings';
 import type { LayerTextKey } from './lang/layerStrings';
 import { mediaEn, mediaStrings } from './lang/mediaStrings';
 import type { MediaKey } from './lang/mediaStrings';
+import { timelineStrings } from './lang/timelineStrings';
+import type { TimelineKey } from './lang/timelineStrings';
 import { moreStrings } from './lang/more';
 import { zh } from './lang/zh';
 import { ja } from './lang/ja';
@@ -32,7 +34,8 @@ export type TKey =
   | MediaKey
   | InspectorKey
   | KeyframeKey
-  | ExportKey;
+  | ExportKey
+  | TimelineKey;
 
 export const LANGUAGE_IDS = ['en', 'zh', 'ja', 'ko', 'ru', 'fr', 'de', 'es', 'ar', 'pt'] as const;
 export type LanguageId = (typeof LANGUAGE_IDS)[number];
@@ -74,6 +77,8 @@ export function t(key: TKey): string {
     inspectorStrings[current],
     keyframeStrings[current],
     exportStrings[current],
+    timelineStrings[current],
+    timelineStrings.en,
     en,
     editorEn,
     layerEn,

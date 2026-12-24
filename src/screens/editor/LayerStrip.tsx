@@ -3,7 +3,7 @@ import { PlusIcon } from '../../components/icons';
 import type { Layer } from '../../engine/layers';
 import { useEditorStore } from '../../store/editorStore';
 import { ChevronDownIcon, ListSquareIcon } from './editorIcons';
-import { LayerTypeIcon } from './layerIcons';
+import { ChevronRightIcon, LayerTypeIcon } from './layerIcons';
 
 interface LayerChipProps {
   layer: Layer;
@@ -34,6 +34,8 @@ export function LayerStrip() {
   const layers = useEditorStore((s) => s.project.layers);
   const selectedId = useEditorStore((s) => s.selectedId);
   const selectLayer = useEditorStore((s) => s.selectLayer);
+  const timelineOpen = useEditorStore((s) => s.timelineOpen);
+  const toggleTimeline = useEditorStore((s) => s.toggleTimeline);
   const openNewLayer = useEditorStore((s) => s.openNewLayer);
 
   const rootSelected = selectedId === null || !layers.some((l) => l.id === selectedId);
@@ -44,12 +46,14 @@ export function LayerStrip() {
         type="button"
         className="strip__list"
         aria-label="Layers"
-        onClick={() => {
-          // TODO(next recording): layer list menu (not shown in the recordings).
-        }}
+        onClick={toggleTimeline}
       >
         <ListSquareIcon className="strip__list-icon" />
-        <ChevronDownIcon className="strip__list-chevron" />
+        {timelineOpen ? (
+          <ChevronRightIcon className="strip__list-chevron" />
+        ) : (
+          <ChevronDownIcon className="strip__list-chevron" />
+        )}
       </button>
 
       <div className="strip__track">

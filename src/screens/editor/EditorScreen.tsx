@@ -17,6 +17,8 @@ import { ActivePicker } from './PickerPage';
 import { PreviewPane } from './PreviewPane';
 import { ResizeHandle } from './ResizeHandle';
 import { SizeDialog } from './SizeDialog';
+import { TimelinePanel } from './TimelinePanel';
+import './timelineLanes.css';
 import { TimeRuler } from './TimeRuler';
 import { Toast } from './Toast';
 import { TransportBar } from './TransportBar';
@@ -32,6 +34,7 @@ export function EditorScreen() {
   const setInspectorFrac = useEditorStore((s) => s.setInspectorFrac);
   const resetTime = useTimeStore((s) => s.reset);
   const pausePlayback = useTimeStore((s) => s.pause);
+  const timelineOpen = useEditorStore((s) => s.timelineOpen);
   const topRef = useRef<HTMLDivElement>(null);
 
   usePlayback();
@@ -87,7 +90,7 @@ export function EditorScreen() {
           <PreviewPane />
           <LayerBar />
           <LayerStrip />
-          <div className="editor__lanes" />
+          <div className="editor__lanes">{timelineOpen ? <TimelinePanel /> : null}</div>
         </div>
 
         <ResizeHandle

@@ -1,3 +1,5 @@
+import { defaultDuration } from './clips';
+import { createId } from './ids';
 import type { Animation } from './layerFields';
 import type { MediaInfo } from './media';
 
@@ -55,6 +57,11 @@ export interface MotionBlur {
 
 export interface Layer {
   id: string;
+  /** Seconds on the project timeline. */
+  start: number;
+  duration: number;
+  /** 1 = 100% (used by Video later). */
+  stretch: number;
   kind: LayerKind;
   name: string;
   visible: boolean;
@@ -95,11 +102,8 @@ export function defaultMotionBlur(): MotionBlur {
   };
 }
 
-let counter = 0;
-
 export function createLayerId(): string {
-  counter += 1;
-  return `layer-${counter}`;
+  return `layer-${createId()}`;
 }
 
 interface LayerSpec {
@@ -112,6 +116,9 @@ interface LayerSpec {
 export function createLayer(spec: LayerSpec): Layer {
   return {
     id: createLayerId(),
+    start: 0,
+    duration: defaultDuration(spec.kind),
+    stretch: 1,
     kind: spec.kind,
     name: spec.name,
     visible: true,

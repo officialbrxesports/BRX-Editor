@@ -1,4 +1,5 @@
 import { evaluateLayer } from './animation';
+import { activeAt } from './clips';
 import type { BorderMode, Layer } from './layers';
 import type { LayerSource } from './layerSource';
 import { layerSource } from './layerSource';
@@ -171,6 +172,6 @@ export function renderProject(
   const list = options.mode === 'currentLayer' && selected !== null ? [selected] : layers;
 
   for (const layer of list) {
-    if (layer.visible) renderLayer(ctx, layer, options);
+    if (layer.visible && activeAt(layer, options.time)) renderLayer(ctx, layer, options);
   }
 }

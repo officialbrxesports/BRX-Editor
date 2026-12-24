@@ -1,3 +1,4 @@
+import { computeDuration } from '../clips';
 import type { Layer } from '../layers';
 import { loadMediaFromBlob } from '../media';
 import type { MediaInfo } from '../media';
@@ -66,7 +67,14 @@ export async function deserializeProject(
   const layers: Layer[] = [];
   for (const layer of data.layers) {
     const { media: ref, ...rest } = layer;
-    layers.push({ ...rest, media: ref === null ? null : await getMedia(ref) });
+    // Projects saved before the timeline have no timing.
+    layers.push({
+      ...rest,
+      start: rest.start ?? 0,
+      duration: rest.duration ?? (rest.kind === 'image' ? 5 : 10),
+      stretch: rest.stretch ?? 1,
+      media: ref === null ? null : await getMedia(ref),
+    });
   }
 
   return {
@@ -78,7 +86,7 @@ export async function deserializeProject(
     fps: data.fps,
     previewResolution: data.previewResolution,
     previewRenderMode: data.previewRenderMode,
-    duration: data.duration,
+    duration: computeDuration(layers),
     layers,
   };
 }

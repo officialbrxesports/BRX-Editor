@@ -1,3 +1,5 @@
+import { activeAt } from '../../engine/clips';
+import { useTimeStore } from '../../store/timeStore';
 import { useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { editTransform, snapshotAll } from '../../engine/animation';
@@ -60,8 +62,9 @@ export function SelectionOverlay({ layer, width, height, view }: SelectionOverla
   const rootRef = useRef<SVGSVGElement>(null);
   const gesture = useRef<Gesture | null>(null);
 
+  const time = useTimeStore((s) => s.time);
   const rect = layerRect(layer, width, height);
-  if (rect === null || view.width <= 0 || view.height <= 0) return null;
+  if (!activeAt(layer, time) || rect === null || view.width <= 0 || view.height <= 0) return null;
 
   const toScreen = (p: Vec2): Vec2 => ({
     x: view.left + (p.x * view.width) / width,
