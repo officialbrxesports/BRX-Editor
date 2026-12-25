@@ -5,6 +5,8 @@ import { ANIMATIONS, CJK_FONTS, FONTS, layerLabel } from '../../engine/textProps
 
 export type PageKey =
   | 'fontId'
+  | 'fontStyle'
+  | 'bvType'
   | 'fontFamily'
   | 'fontEnglish'
   | 'fontChinese'
@@ -50,6 +52,13 @@ export function textPage(key: PageKey, layerId = ''): Page {
       const names = { none: t('optNone'), fadeIn: t('optFadeIn'), jump: t('optJump') };
       return { title: t('propAnim'), options: ANIMATIONS.map((id) => ({ id, label: names[id] })) };
     }
+    case 'fontStyle':
+      return {
+        title: t('fxFontStyle'),
+        options: list(['normal', t('optNormal')], ['bold', t('fxBold')], ['italic', t('fxItalic')], ['underline', t('fxUnderline')], ['strike', t('fxStrike')]),
+      };
+    case 'bvType':
+      return { title: t('propType'), options: list(['outer', t('fxOuterBevel')], ['inner', t('fxInnerBevel')]) };
     case 'renderQuality':
       return {
         title: t('propRenderQuality'),

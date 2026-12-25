@@ -9,7 +9,9 @@ import { useEditorStore } from '../../store/editorStore';
 import { useInspectorUi } from '../../store/inspectorUiStore';
 import { previewTextProps, setTextProps } from '../../store/textActions';
 
-export type ColorKey = 'color' | 'gradStart' | 'gradEnd';
+export type ColorKey = 'color' | 'gradStart' | 'gradEnd' | 'olColor' | 'glColor' | 'shColor' | 'bvSpecColor';
+
+export const isColorKey = (page: string): boolean => /color|^grad(Start|End)/i.test(page);
 
 export function ColorPanel({ layerId, colorKey }: { layerId: string; colorKey: ColorKey }) {
   const frac = useEditorStore((s) => s.inspectorFrac);

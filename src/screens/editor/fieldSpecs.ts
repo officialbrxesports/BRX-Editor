@@ -1,3 +1,5 @@
+import { STYLE_FIELDS, STYLE_NUMBERS } from '../../engine/textStyle';
+import type { StyleField } from '../../engine/textStyle';
 import { t } from '../../i18n';
 import type { TKey } from '../../i18n';
 import { readField } from '../../engine/layerFields';
@@ -25,6 +27,12 @@ export const FIELD_SPECS: Record<LayerField, FieldSpec> = {
   marginTop: { labelKey: 'optTop', axis: '', history: 'Top', step: 0.02, decimals: 1, min: -50, max: 50 },
   marginRight: { labelKey: 'optRight', axis: '', history: 'Right', step: 0.02, decimals: 1, min: -50, max: 50 },
   marginBottom: { labelKey: 'optBottom', axis: '', history: 'Bottom', step: 0.02, decimals: 1, min: -50, max: 50 },
+  ...(Object.fromEntries(
+    STYLE_FIELDS.map((f) => {
+      const [, step, decimals, min, max, labelKey] = STYLE_NUMBERS[f];
+      return [f, { labelKey, axis: '', history: 'Style', step, decimals, min, max }];
+    }),
+  ) as Record<StyleField, FieldSpec>),
   posX: { labelKey: 'propPosition', axis: 'X', history: 'Position', step: 0.004, decimals: 2, min: -100, max: 100 },
   posY: { labelKey: 'propPosition', axis: 'Y', history: 'Position', step: 0.004, decimals: 2, min: -100, max: 100 },
   scaleX: { labelKey: 'propScale', axis: 'X', history: 'Scale', step: 0.004, decimals: 2, min: -100, max: 100 },

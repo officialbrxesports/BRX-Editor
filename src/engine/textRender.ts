@@ -1,3 +1,4 @@
+import { applyStyle } from './textEffects';
 import type { LayerSource } from './layerSource';
 import type { Layer } from './layers';
 import type { Rect } from './placement';
@@ -5,7 +6,8 @@ import { textLayout } from './textLayout';
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const QUALITY = { low: 0.5, normal: 1, high: 2 } as const;
-let buffer: HTMLCanvasElement | null = null;
+/** Last result per layer, reused while nothing that affects it changes. */
+const cache = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
 
 /** Draws the text into `rect` (local space); `since` = seconds after the clip start. */
 export function drawText(
@@ -18,11 +20,27 @@ export function drawText(
 ): void {
   const { props, fontPx, font, gap, lines, lineHeight, textHeight, measure } = textLayout(layer, canvasW);
   // Glyphs go to their own canvas, so that thinning and gradients do not touch other layers.
-  const pad = fontPx;
+  const pad = fontPx * 1.5;
   const w = rect.width + pad * 2;
   const h = textHeight + pad * 2;
   const q = Math.min(QUALITY[props.renderQuality], 4096 / Math.max(w, h));
-  buffer ??= document.createElement('canvas');
+  const jumping = props.animationPreset === 'jump' && since < props.text.length * 0.06 + 0.4;
+  const key = JSON.stringify([
+    props, q, w, h, rect.width,
+    jumping ? Math.round(since * 60) : -1,
+    (texture?.source as HTMLImageElement | undefined)?.src ?? texture?.sourceWidth,
+    document.fonts.check(font),
+  ]);
+  const finish = (canvas: HTMLCanvasElement): void => {
+    if (props.animationPreset === 'fadeIn') ctx.globalAlpha *= clamp01(since);
+    ctx.drawImage(canvas, rect.x - pad, rect.y + (rect.height - textHeight) / 2 - pad, w, h);
+  };
+  const hit = cache.get(layer.id);
+  if (hit && hit.key === key) {
+    finish(hit.canvas);
+    return;
+  }
+  const buffer = document.createElement('canvas');
   buffer.width = Math.ceil(w * q);
   buffer.height = Math.ceil(h * q);
   const c = buffer.getContext('2d');
@@ -53,6 +71,10 @@ export function drawText(
     c.globalCompositeOperation = 'source-over';
   };
 
+  const decorate = (x: number, y: number, width: number) => {
+    if (props.fontStyle === 'underline') c.fillRect(x, y + fontPx * 0.45, width, fontPx / 14);
+    if (props.fontStyle === 'strike') c.fillRect(x, y, width, fontPx / 14);
+  };
   let n = 0;
   lines.forEach((line, i) => {
     const free = rect.width - line.width;
@@ -61,6 +83,7 @@ export function drawText(
     const x =
       pad + (props.alignment === 'right' ? free : props.alignment === 'center' ? free / 2 : 0);
     const y = pad + lineHeight * (i + 0.5);
+    decorate(x, y, extra > 0 ? rect.width : line.width);
     if (gap === 0 && extra === 0 && props.animationPreset !== 'jump') {
       put(line.text, x, y);
       return;
@@ -82,6 +105,7 @@ export function drawText(
     c.globalCompositeOperation = 'source-over';
   }
 
-  if (props.animationPreset === 'fadeIn') ctx.globalAlpha *= clamp01(since);
-  ctx.drawImage(buffer, rect.x - pad, rect.y + (rect.height - textHeight) / 2 - pad, w, h);
+  const canvas = applyStyle(buffer, props, fontPx * q);
+  cache.set(layer.id, { key, canvas });
+  finish(canvas);
 }

@@ -1,3 +1,4 @@
+import { STYLE_FIELDS, STYLE_NUMBERS } from './textStyle';
 import type { LayerField } from './layerFields';
 import { defaultMotionBlur, defaultTransform } from './layers';
 import type { Layer } from './layers';
@@ -44,6 +45,16 @@ export const ROW_DEFS: Record<string, RowDef> = {
   marginTop: { fields: ['marginTop'], reset: (l) => ({ textProps: { ...l.textProps, marginTop: 0 } }) },
   marginRight: { fields: ['marginRight'], reset: (l) => ({ textProps: { ...l.textProps, marginRight: 0 } }) },
   marginBottom: { fields: ['marginBottom'], reset: (l) => ({ textProps: { ...l.textProps, marginBottom: 0 } }) },
+  ...Object.fromEntries(
+    STYLE_FIELDS.map((f): [string, RowDef] => [
+      f,
+      { fields: [f], reset: (l) => ({ textProps: { ...l.textProps, [f]: STYLE_NUMBERS[f][0] } }) },
+    ]),
+  ),
+  bvLight: {
+    fields: ['bvAzim', 'bvElev'],
+    reset: (l) => ({ textProps: { ...l.textProps, bvAzim: 0, bvElev: 180 } }),
+  },
   textStatic: { fields: [], reset: () => ({}) },
   linkTo: { fields: [], reset: () => ({ linkTo: null }) },
   border: { fields: [], reset: () => ({ border: 'clamp' }) },

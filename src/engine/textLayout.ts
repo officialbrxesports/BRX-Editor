@@ -24,7 +24,8 @@ export interface TextLine {
 export function textLayout(layer: Layer, canvasW: number) {
   const props = textOf(layer);
   const fontPx = Math.max(1, props.fontSize * canvasW * 0.28);
-  const font = `${fontPx}px ${fontFamily(props.fontId)}, sans-serif`;
+  const slant = props.fontStyle === 'bold' ? 'bold ' : props.fontStyle === 'italic' ? 'italic ' : '';
+  const font = `${slant}${fontPx}px ${fontFamily(props.fontId)}, sans-serif`;
   const gap = (props.spacing * fontPx) / 20;
   measureCtx ??= document.createElement('canvas').getContext('2d');
   const measure = (s: string): number => {

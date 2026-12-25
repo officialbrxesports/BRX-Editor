@@ -25,7 +25,7 @@ import { TimeRuler } from './TimeRuler';
 import { Toast } from './Toast';
 import { TransportBar } from './TransportBar';
 import { usePlayback } from './usePlayback';
-import { ColorPanel } from './ColorPanel';
+import { ColorPanel, isColorKey } from './ColorPanel';
 import type { ColorKey } from './ColorPanel';
 import { TextPageHost } from './TextPageHost';
 import type { PageKey } from './textPages';
@@ -93,7 +93,7 @@ export function EditorScreen() {
   return (
     <div className="editor">
       <div className="editor__top" ref={topRef}>
-        {textPage && ['color', 'gradStart', 'gradEnd'].includes(textPage.page) ? (
+        {textPage && isColorKey(textPage.page) ? (
           <ColorPanel key={textPage.page} layerId={textPage.layerId} colorKey={textPage.page as ColorKey} />
         ) : curveRow === null ? (
           <InspectorPanel />
@@ -129,7 +129,7 @@ export function EditorScreen() {
       {sizeField !== null ? <SizeDialog field={sizeField} /> : null}
       <ValueDialog />
       <TextDialog />
-      {textPage && !['color', 'gradStart', 'gradEnd'].includes(textPage.page) ? (
+      {textPage && !isColorKey(textPage.page) ? (
         <TextPageHost layerId={textPage.layerId} page={textPage.page as PageKey | 'fontCustom'} />
       ) : null}
       <LayerMenu />

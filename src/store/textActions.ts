@@ -1,3 +1,4 @@
+import { STYLE_FIELDS } from '../engine/textStyle';
 import { TEXT_DEFAULTS } from '../engine/textProps';
 import type { LayerField } from '../engine/layerFields';
 import type { TextProps } from '../engine/textProps';
@@ -15,7 +16,7 @@ export function previewTextProps(layerId: string, patch: Partial<TextProps>): vo
   }));
 }
 
-const TEXT_FIELDS: LayerField[] = ['fontSize', 'spacing', 'dilate', 'marginLeft', 'marginTop', 'marginRight', 'marginBottom'];
+const TEXT_FIELDS: LayerField[] = ['fontSize', 'spacing', 'dilate', 'marginLeft', 'marginTop', 'marginRight', 'marginBottom', ...STYLE_FIELDS];
 
 export function setTextProps(layerId: string, patch: Partial<TextProps>): void {
   const layer = useEditorStore.getState().project.layers.find((l) => l.id === layerId);

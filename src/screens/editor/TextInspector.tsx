@@ -8,6 +8,7 @@ import type { ColorKey } from './ColorPanel';
 import { DragValue } from './DragValue';
 import { ChevronDownIcon } from './editorIcons';
 import { ChevronRightIcon } from './layerIcons';
+import { StyleSection } from './StyleSection';
 import { PropRow } from './PropRow';
 import { textPage } from './textPages';
 import type { PageKey } from './textPages';
@@ -89,8 +90,9 @@ export function TextInspector({ layer }: { layer: Layer }) {
           </>
         )}
       </Section>
-      {/* TODO(T3c): Style effects. */}
-      <Section title="Style">{null}</Section>
+      <Section title={t('fxStyle')}>
+        <StyleSection layer={layer} />
+      </Section>
       <Section title={t('secMargin')}>
         {pick('alignment', t('propTextAlignment'))}
         {drag('marginLeft', t('optLeft'))}

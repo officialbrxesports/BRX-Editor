@@ -1,3 +1,5 @@
+import { STYLE_DEFAULTS } from './textStyle';
+import type { StyleProps } from './textStyle';
 import { fontFamilyOf, useCustomFonts } from './customFonts';
 import type { Layer } from './layers';
 
@@ -30,7 +32,7 @@ export function fontLabel(id: string): string {
 
 export const ANIMATIONS = ['none', 'fadeIn', 'jump'] as const;
 
-export interface TextProps {
+export interface TextProps extends StyleProps {
   text: string;
   fontId: string;
   fontSize: number;
@@ -53,6 +55,7 @@ export interface TextProps {
 }
 
 export const TEXT_DEFAULTS: TextProps = {
+  ...STYLE_DEFAULTS,
   text: 'Double tap to edit',
   fontId: 'roboto',
   fontSize: 0.5,
