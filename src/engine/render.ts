@@ -1,4 +1,5 @@
 import { evaluateLayer } from './animation';
+import { textOf } from './textProps';
 import { drawText } from './textRender';
 import { activeAt } from './clips';
 import type { BorderMode, Layer } from './layers';
@@ -126,7 +127,12 @@ function drawBorder(
   }
 }
 
-function renderLayer(ctx: CanvasRenderingContext2D, source: Layer, options: RenderOptions): void {
+function renderLayer(
+  ctx: CanvasRenderingContext2D,
+  source: Layer,
+  options: RenderOptions,
+  layers: readonly Layer[],
+): void {
   const { width, height, scale } = options;
   const layer = evaluateLayer(source, options.time);
   const rect = layerRect(layer, width, height);
@@ -148,7 +154,10 @@ function renderLayer(ctx: CanvasRenderingContext2D, source: Layer, options: Rend
   ctx.scale(tf.scale.x, tf.scale.y);
   ctx.translate(-pivot.x, -pivot.y);
   if (src !== null) drawBorder(ctx, src, rect, layer.border, bounds);
-  else drawText(ctx, layer, rect, width, options.time - layer.start);
+  else {
+    const picked = layers.find((l) => l.id === textOf(layer).textureId);
+    drawText(ctx, layer, rect, width, options.time - layer.start, picked ? layerSource(picked) : null);
+  }
   ctx.restore();
 }
 
@@ -174,6 +183,6 @@ export function renderProject(
   const list = options.mode === 'currentLayer' && selected !== null ? [selected] : layers;
 
   for (const layer of list) {
-    if (layer.visible && activeAt(layer, options.time)) renderLayer(ctx, layer, options);
+    if (layer.visible && activeAt(layer, options.time)) renderLayer(ctx, layer, options, layers);
   }
 }

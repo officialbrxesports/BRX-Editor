@@ -1,3 +1,4 @@
+import { fontFamilyOf, useCustomFonts } from './customFonts';
 import type { Layer } from './layers';
 
 export const FONTS = {
@@ -9,20 +10,49 @@ export const FONTS = {
   impact: 'Impact',
 } as const;
 
-export const ANIMATIONS = ['none', 'Fade In', 'Fade Out', 'Slide Up', 'Slide Down', 'Zoom In', 'Typewriter'] as const;
+// TODO(next recording): the Chinese list was not fully shown.
+export const CJK_FONTS = {
+  cnSans: { label: 'Sans', family: '"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC"' },
+  cnSerif: { label: 'Serif', family: '"SimSun", "Songti SC", "Noto Serif CJK SC"' },
+} as const;
+
+export function fontFamily(id: string): string {
+  if (id in FONTS) return `"${FONTS[id as keyof typeof FONTS]}"`;
+  if (id in CJK_FONTS) return CJK_FONTS[id as keyof typeof CJK_FONTS].family;
+  return `"${fontFamilyOf(id)}"`;
+}
+
+export function fontLabel(id: string): string {
+  if (id in FONTS) return `English/${FONTS[id as keyof typeof FONTS]}`;
+  if (id in CJK_FONTS) return `Chinese/${CJK_FONTS[id as keyof typeof CJK_FONTS].label}`;
+  return useCustomFonts.getState().fonts.find((f) => f.id === id)?.name ?? 'English/Roboto';
+}
+
+export const ANIMATIONS = ['none', 'fadeIn', 'jump'] as const;
 
 export interface TextProps {
   text: string;
-  fontId: keyof typeof FONTS;
+  fontId: string;
   fontSize: number;
   spacing: number;
-  alignment: 'left' | 'center' | 'right';
+  alignment: 'left' | 'center' | 'right' | 'justified';
+  fillType: 'color' | 'gradient' | 'texture';
+  /** Source layer of the texture fill; null = Self. */
+  textureId: string | null;
+  gradientAxis: 'horizontal' | 'vertical';
+  gradStart: string;
+  gradEnd: string;
+  dilate: number;
+  marginLeft: number;
+  marginTop: number;
+  marginRight: number;
+  marginBottom: number;
   color: string;
   animationPreset: (typeof ANIMATIONS)[number];
   renderQuality: 'low' | 'normal' | 'high';
 }
 
-const DEFAULTS: TextProps = {
+export const TEXT_DEFAULTS: TextProps = {
   text: 'Double tap to edit',
   fontId: 'roboto',
   fontSize: 0.5,
@@ -30,12 +60,22 @@ const DEFAULTS: TextProps = {
   alignment: 'center',
   color: '#ffffff',
   animationPreset: 'none',
+  fillType: 'color',
+  textureId: null,
+  gradientAxis: 'horizontal',
+  gradStart: '#000000',
+  gradEnd: '#ffffff',
+  dilate: 0,
+  marginLeft: 0,
+  marginTop: 0,
+  marginRight: 0,
+  marginBottom: 0,
   renderQuality: 'normal',
 };
 
 /** Text properties with defaults, so older text layers need no migration. */
 export function textOf(layer: Layer): TextProps {
-  return { ...DEFAULTS, ...layer.textProps };
+  return { ...TEXT_DEFAULTS, ...layer.textProps };
 }
 
 export function layerLabel(layer: Layer): string {

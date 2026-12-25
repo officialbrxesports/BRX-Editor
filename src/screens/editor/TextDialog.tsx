@@ -1,6 +1,5 @@
 import '../settings/settings.css';
 import { useState } from 'react';
-import { t } from '../../i18n';
 import { textOf } from '../../engine/textProps';
 import { useBackHandler } from '../../platform/useBackHandler';
 import { useEditorStore } from '../../store/editorStore';
@@ -16,29 +15,17 @@ function Form({ id, initial }: { id: string; initial: string }) {
   });
   return (
     <div className="dialog-backdrop" onClick={close}>
-      <div className="dialog" role="dialog" onClick={(e) => e.stopPropagation()}>
-        <textarea
-          className="edialog__input"
-          rows={4}
-          value={text}
-          autoFocus
-          onChange={(e) => setText(e.target.value)}
-        />
-        <div className="dialog__buttons">
-          <button type="button" className="dialog__btn dialog__btn--cancel" onClick={close}>
-            {t('cancel')}
-          </button>
-          <button
-            type="button"
-            className="dialog__btn dialog__btn--confirm"
-            onClick={() => {
-              if (text !== initial) setTextProps(id, { text });
-              close();
-            }}
-          >
-            OK
-          </button>
-        </div>
+      <div className="expr__dialog" role="dialog" onClick={(e) => e.stopPropagation()}>
+        <textarea rows={2} value={text} autoFocus onChange={(e) => setText(e.target.value)} />
+        <button
+          type="button"
+          onClick={() => {
+            if (text !== initial) setTextProps(id, { text });
+            close();
+          }}
+        >
+          OK
+        </button>
       </div>
     </div>
   );

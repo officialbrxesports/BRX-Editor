@@ -1,11 +1,13 @@
 import type { Layer, Vec2 } from './layers';
-import { textLayout } from './textLayout';
+import { textBox } from './textLayout';
 
 export interface Rect {
   x: number;
   y: number;
   width: number;
   height: number;
+  /** Box the pivot refers to, when it differs from the rect (text margins). */
+  anchor?: Rect;
 }
 
 /**
@@ -23,8 +25,7 @@ export function layerRect(layer: Layer, canvasW: number, canvasH: number): Rect 
     return { x: (canvasW - width) / 2, y: (canvasH - height) / 2, width, height };
   }
   if (layer.kind === 'text') {
-    const { width, height } = textLayout(layer, canvasW);
-    return { x: (canvasW - width) / 2, y: (canvasH - height) / 2, width, height };
+    return textBox(layer, canvasW, canvasH);
   }
   // TODO(next recording): fill size/parameters; for now a fill covers the whole canvas.
   if (layer.kind === 'fill' && layer.fillId !== null) {
@@ -42,7 +43,8 @@ export function layerPosition(layer: Layer, canvasW: number, canvasH: number): V
 /** Pivot in local space. */
 export function pivotLocal(layer: Layer, rect: Rect): Vec2 {
   const { pivot } = layer.transform;
-  return { x: rect.x + pivot.x * rect.width, y: rect.y + (1 - pivot.y) * rect.height };
+  const box = rect.anchor ?? rect;
+  return { x: box.x + pivot.x * box.width, y: box.y + (1 - pivot.y) * box.height };
 }
 
 /** Canvas rotation angle in radians (canvas rotate() is clockwise, Rotation is counter-clockwise). */

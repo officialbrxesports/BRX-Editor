@@ -25,6 +25,10 @@ import { TimeRuler } from './TimeRuler';
 import { Toast } from './Toast';
 import { TransportBar } from './TransportBar';
 import { usePlayback } from './usePlayback';
+import { ColorPanel } from './ColorPanel';
+import type { ColorKey } from './ColorPanel';
+import { TextPageHost } from './TextPageHost';
+import type { PageKey } from './textPages';
 import { TextDialog } from './TextDialog';
 import { ValueDialog } from './ValueDialog';
 import { WarningDialog } from './WarningDialog';
@@ -39,6 +43,7 @@ export function EditorScreen() {
   const pausePlayback = useTimeStore((s) => s.pause);
   const timelineOpen = useEditorStore((s) => s.timelineOpen);
   const curveRow = useInspectorUi((s) => s.curveRow);
+  const textPage = useInspectorUi((s) => s.textPage);
   const topRef = useRef<HTMLDivElement>(null);
 
   usePlayback();
@@ -88,7 +93,9 @@ export function EditorScreen() {
   return (
     <div className="editor">
       <div className="editor__top" ref={topRef}>
-        {curveRow === null ? (
+        {textPage && ['color', 'gradStart', 'gradEnd'].includes(textPage.page) ? (
+          <ColorPanel key={textPage.page} layerId={textPage.layerId} colorKey={textPage.page as ColorKey} />
+        ) : curveRow === null ? (
           <InspectorPanel />
         ) : curveRow.expr ? (
           <ExpressionPanel {...curveRow} />
@@ -122,6 +129,9 @@ export function EditorScreen() {
       {sizeField !== null ? <SizeDialog field={sizeField} /> : null}
       <ValueDialog />
       <TextDialog />
+      {textPage && !['color', 'gradStart', 'gradEnd'].includes(textPage.page) ? (
+        <TextPageHost layerId={textPage.layerId} page={textPage.page as PageKey | 'fontCustom'} />
+      ) : null}
       <LayerMenu />
       <Toast />
       <WarningDialog />

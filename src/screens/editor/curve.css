@@ -52,3 +52,27 @@
 .cgrid path.cgrid__ghost { stroke: #888; }
 .tsel, .ttext { margin-left: auto; min-width: 0; max-width: 60%; border: 0; background: var(--row); color: var(--accent); font: inherit; }
 .ttext { font-size: 0.8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cbar { flex: 1; margin-left: auto; max-width: 60%; height: 22px; border: 1px solid #888; }
+.cpanel { border: 1px solid var(--accent); background: var(--row); color: var(--text); overflow-y: auto; }
+.cpanel__head { display: flex; align-items: center; gap: 8px; padding: 8px; }
+.cpanel button { border: 0; background: none; color: var(--text); padding: 4px 8px; }
+.cpanel__old, .cpanel__new { flex: 1; height: 28px; }
+.cpanel__new { margin-left: -8px; }
+.cpanel__tabs { display: flex; justify-content: center; }
+.cpanel .cpanel__tabs button.is-on { color: var(--accent); border-bottom: 2px solid var(--accent); }
+.cpanel__row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
+.cpanel__row input { flex: 1; min-width: 0; }
+.cpanel__row b { width: 32px; text-align: right; font-weight: 400; }
+.cpanel__hue { appearance: none; height: 8px; background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red); }
+.cpanel__hue::-webkit-slider-thumb { appearance: none; width: 14px; height: 18px; background: #fff; border: 1px solid #000; }
+.expr__dialog textarea { flex: 1; min-width: 0; font-size: 16px; resize: none; }
+.picker__note { margin: 8px; color: #ffb020; font-size: 13px; }
+.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; overflow-y: auto; align-content: start; }
+.fcell { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px; border: 1px solid #555; color: var(--text); min-width: 0; }
+.fcell.is-on { background: var(--accent); }
+.fcell button { border: 0; background: none; color: inherit; padding: 4px; display: flex; }
+.fcell button:first-child { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.fcell svg { width: 18px; height: 18px; }
+.ring { position: relative; flex: none; width: min(180px, 70%); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; touch-action: none; background: radial-gradient(closest-side, var(--row) 71%, transparent 72%), conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+.ring__sq { position: absolute; inset: 25%; background-image: linear-gradient(transparent, #000), linear-gradient(90deg, #fff, transparent); }
+.ring i { position: absolute; width: 10px; height: 10px; margin: -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 2px #000; pointer-events: none; }

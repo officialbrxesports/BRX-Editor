@@ -10,10 +10,12 @@ interface PickerPageProps {
   options: PickerOption[];
   onSelect: (optionId: string) => void;
   onBack: () => void;
+  /** Warning shown above the list. */
+  note?: string;
 }
 
 /** Full-height page over the left column (Inspector, ruler and transport), like the reference. */
-export function PickerPage({ title, options, onSelect, onBack }: PickerPageProps) {
+export function PickerPage({ title, options, onSelect, onBack, note }: PickerPageProps) {
   const frac = useEditorStore((s) => s.inspectorFrac);
 
   return (
@@ -25,6 +27,7 @@ export function PickerPage({ title, options, onSelect, onBack }: PickerPageProps
         <h2 className="picker__title">{title}</h2>
       </header>
       <div className="picker__list">
+        {note ? <p className="picker__note">⚠ {note}</p> : null}
         {options.map((option) => (
           <button
             key={option.id}

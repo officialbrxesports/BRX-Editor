@@ -1,3 +1,6 @@
+import { editField } from '../../engine/animation';
+import { textOf } from '../../engine/textProps';
+import { canvasToLocal } from '../../engine/placement';
 import { useInspectorUi } from '../../store/inspectorUiStore';
 import { activeAt } from '../../engine/clips';
 import { useTimeStore } from '../../store/timeStore';
@@ -52,6 +55,13 @@ interface SelectionOverlayProps {
   /** Where the project canvas is drawn inside the preview pane (px). */
   view: ViewRect;
 }
+
+const SIDES: Partial<Record<string, ['marginLeft' | 'marginTop' | 'marginRight' | 'marginBottom', 'x' | 'y', 1 | -1]>> = {
+  left: ['marginLeft', 'x', 1],
+  right: ['marginRight', 'x', -1],
+  top: ['marginTop', 'y', 1],
+  bottom: ['marginBottom', 'y', -1],
+};
 
 /**
  * Dashed bounding box with handles around the selected layer (screenshots 13, 21):
@@ -130,6 +140,18 @@ export function SelectionOverlay({ layer, width, height, view }: SelectionOverla
         g.prevAngle = angle;
         const next = rotateTransform(g.startLayer.transform, (g.accumulated * 180) / Math.PI);
         patchLayer(layer.id, editTransform(base, next, keyTime()));
+        return;
+      }
+
+      const side = SIDES[g.handle];
+      const startRect = layerRect(g.startLayer, width, height);
+      if (g.startLayer.kind === 'text' && side && startRect) {
+        // Text boxes: an edge handle edits its margin.
+        const from = canvasToLocal(g.startLayer, startRect, width, height, g.startPointer);
+        const to = canvasToLocal(g.startLayer, startRect, width, height, p);
+        const [field, axis, sign] = side;
+        const value = textOf(g.startLayer)[field] + (sign * (to[axis] - from[axis])) / (width / 10);
+        patchLayer(layer.id, editField(base, field, Math.round(value * 10) / 10, keyTime()));
         return;
       }
 

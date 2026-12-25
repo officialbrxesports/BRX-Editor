@@ -6,6 +6,11 @@ import type { Layer } from './layers';
 export const LAYER_FIELDS = [
   'fontSize',
   'spacing',
+  'dilate',
+  'marginLeft',
+  'marginTop',
+  'marginRight',
+  'marginBottom',
   'posX',
   'posY',
   'scaleX',
@@ -45,6 +50,16 @@ export function readField(layer: Layer, field: LayerField): number {
       return textOf(layer).fontSize;
     case 'spacing':
       return textOf(layer).spacing;
+    case 'dilate':
+      return textOf(layer).dilate;
+    case 'marginLeft':
+      return textOf(layer).marginLeft;
+    case 'marginTop':
+      return textOf(layer).marginTop;
+    case 'marginRight':
+      return textOf(layer).marginRight;
+    case 'marginBottom':
+      return textOf(layer).marginBottom;
     case 'posX':
       return tf.position.x;
     case 'posY':
@@ -81,6 +96,11 @@ export function writeRaw(layer: Layer, field: LayerField, value: number): Partia
   switch (field) {
     case 'fontSize':
     case 'spacing':
+    case 'dilate':
+    case 'marginLeft':
+    case 'marginTop':
+    case 'marginRight':
+    case 'marginBottom':
       return { textProps: { ...layer.textProps, [field]: value } };
     case 'posX':
       return { transform: { ...tf, position: { ...tf.position, x: value } } };

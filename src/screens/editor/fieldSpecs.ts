@@ -20,6 +20,11 @@ export interface FieldSpec {
 export const FIELD_SPECS: Record<LayerField, FieldSpec> = {
   fontSize: { labelKey: 'propFontSize', axis: '', history: 'Font Size', step: 0.004, decimals: 2, min: 0.01, max: 5 },
   spacing: { labelKey: 'propSpacing', axis: '', history: 'Spacing', step: 0.1, decimals: 0, min: -20, max: 100 },
+  dilate: { labelKey: 'propDilate', axis: '', history: 'Dilate', step: 0.005, decimals: 2, min: -2, max: 2 },
+  marginLeft: { labelKey: 'optLeft', axis: '', history: 'Left', step: 0.02, decimals: 1, min: -50, max: 50 },
+  marginTop: { labelKey: 'optTop', axis: '', history: 'Top', step: 0.02, decimals: 1, min: -50, max: 50 },
+  marginRight: { labelKey: 'optRight', axis: '', history: 'Right', step: 0.02, decimals: 1, min: -50, max: 50 },
+  marginBottom: { labelKey: 'optBottom', axis: '', history: 'Bottom', step: 0.02, decimals: 1, min: -50, max: 50 },
   posX: { labelKey: 'propPosition', axis: 'X', history: 'Position', step: 0.004, decimals: 2, min: -100, max: 100 },
   posY: { labelKey: 'propPosition', axis: 'Y', history: 'Position', step: 0.004, decimals: 2, min: -100, max: 100 },
   scaleX: { labelKey: 'propScale', axis: 'X', history: 'Scale', step: 0.004, decimals: 2, min: -100, max: 100 },

@@ -14,7 +14,7 @@ import {
   StopwatchIcon,
   WarnIcon,
 } from './layerIcons';
-import { TextInspector } from './TextInspector';
+import { TextSection } from './TextSection';
 import { TransformSection } from './TransformSection';
 
 interface PropRow {
@@ -43,6 +43,15 @@ interface LayerInspectorProps {
 export function LayerInspector({ layer }: LayerInspectorProps) {
   const toggleLayerVisible = useEditorStore((s) => s.toggleLayerVisible);
   const openLayerMenu = useEditorStore((s) => s.openLayerMenu);
+
+  if (layer.kind === 'text') {
+    return (
+      <>
+        <TransformSection layer={layer} />
+        <TextSection layer={layer} />
+      </>
+    );
+  }
 
   if (layer.kind === 'image') {
     return (
@@ -75,7 +84,6 @@ export function LayerInspector({ layer }: LayerInspectorProps) {
         </div>
       ) : null}
 
-      {layer.kind === 'text' ? <TransformSection layer={layer} /> : null}
       <section className="lsect">
         <div className="lsect__head">
           <LayerTypeIcon kind={layer.kind} className="lsect__type" />
@@ -98,15 +106,6 @@ export function LayerInspector({ layer }: LayerInspectorProps) {
           </button>
         </div>
 
-        {layer.kind === 'text' ? (
-          <>
-            <div className="lwarn">
-              <WarnIcon className="lwarn__icon" />
-              <span>{t('textAnimationsNote')}</span>
-            </div>
-            <TextInspector layer={layer} />
-          </>
-        ) : null}
         {layer.kind === 'text3d' ? (
           <>
             <div className="lwarn">

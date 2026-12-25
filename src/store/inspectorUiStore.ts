@@ -37,6 +37,8 @@ interface InspectorUiState {
   setKeySel: (sel: { layerId: string; rowKey: string; time: number } | null) => void;
   textEditId: string | null;
   setTextEdit: (id: string | null) => void;
+  textPage: { layerId: string; page: string } | null;
+  setTextPage: (textPage: { layerId: string; page: string } | null) => void;
   openValueDialog: (layerId: string, field: LayerField) => void;
   closeValueDialog: () => void;
   openPropertyMenu: (menu: PropertyMenuState) => void;
@@ -56,6 +58,8 @@ export const useInspectorUi = create<InspectorUiState>()((set) => ({
   clipboard: null,
   curveRow: null,
   textEditId: null,
+  textPage: null,
+  setTextPage: (textPage) => set({ textPage }),
   setTextEdit: (textEditId) => set({ textEditId }),
   keySel: null,
   setKeySel: (keySel) => set({ keySel }),
@@ -72,5 +76,5 @@ export const useInspectorUi = create<InspectorUiState>()((set) => ({
   closePropertyMenu: () => set({ propertyMenu: null }),
   setClipboard: (transform) => set({ clipboard: transform }),
   resetTransient: () =>
-    set({ transformMenuOpen: false, dragRow: null, curveRow: null, textEditId: null, keySel: null, valueDialog: null, propertyMenu: null }),
+    set({ transformMenuOpen: false, dragRow: null, curveRow: null, textEditId: null, textPage: null, keySel: null, valueDialog: null, propertyMenu: null }),
 }));
