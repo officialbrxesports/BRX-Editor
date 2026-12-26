@@ -67,6 +67,8 @@ export interface Layer {
   duration: number;
   /** 1 = 100% (used by Video later). */
   stretch: number;
+  /** The person gave the layer its own name. */
+  renamed?: boolean;
   /** Detected beats, in source seconds. */
   beats?: Beat[];
   beatFx?: Partial<Record<BeatField, number>>;

@@ -1,9 +1,20 @@
 import { audioContext } from './audioContext';
 import type { MediaInfo } from './media';
 
-async function decode(blob: Blob): Promise<AudioBuffer | undefined> {
+/** Reading the file is the part with real progress (0 - 60%). */
+function read(blob: Blob, onProgress: (percent: number) => void): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onprogress = (e) => e.total > 0 && onProgress(Math.round((e.loaded / e.total) * 60));
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+async function decode(data: ArrayBuffer): Promise<AudioBuffer | undefined> {
   try {
-    return await audioContext().decodeAudioData(await blob.arrayBuffer());
+    return await audioContext().decodeAudioData(data);
   } catch {
     return undefined; // no sound track
   }
@@ -22,9 +33,13 @@ export async function loadAv(
   fileName: string,
   id: string,
   kind: 'video' | 'audio',
+  onProgress: (percent: number) => void,
 ): Promise<MediaInfo> {
   const src = URL.createObjectURL(blob);
-  const audio = await decode(blob);
+  const data = await read(blob, onProgress);
+  onProgress(60);
+  const audio = await decode(data);
+  onProgress(90);
   const canvas = document.createElement('canvas');
   let duration = audio?.duration ?? 0;
   let width = 0;
@@ -53,5 +68,6 @@ export async function loadAv(
   const image = new Image();
   image.src = canvas.toDataURL();
   await image.decode();
+  onProgress(100);
   return { id, url: image.src, image, blob, width, height, fileName, kind, src, duration, audio };
 }

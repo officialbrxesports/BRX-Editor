@@ -1,4 +1,7 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { t } from '../../i18n';
+import { editLayer } from '../../store/layerEdit';
+import { ValuePrompt } from './ValuePrompt';
 import { APP_VERSION_NUMBER } from '../../app/version';
 import { PencilIcon } from '../../components/icons';
 import { useEditorStore } from '../../store/editorStore';
@@ -20,6 +23,7 @@ export function LayerBar() {
   const setBarFrac = useEditorStore((s) => s.setBarFrac);
   const toggleLayerVisible = useEditorStore((s) => s.toggleLayerVisible);
   const openLayerMenu = useEditorStore((s) => s.openLayerMenu);
+  const [renaming, setRenaming] = useState(false);
   const grabOffset = useRef(0);
 
   const drag = useDragHandlers(
@@ -68,12 +72,20 @@ export function LayerBar() {
           >
             <MenuLinesIcon />
           </button>
-          <button type="button" className="lbtn lbtn--name" onClick={noop}>
+          <button type="button" className="lbtn lbtn--name" onClick={() => setRenaming(true)}>
             <PencilIcon />
             <span className="lbtn__name">{layer.name}</span>
           </button>
         </div>
       )}
+      {renaming && layer ? (
+        <ValuePrompt
+          title={t('menuRename')}
+          initial={layer.name}
+          onOk={(name) => name && editLayer('Rename', layer.id, { name, renamed: true })}
+          onClose={() => setRenaming(false)}
+        />
+      ) : null}
       <UndoRedo className="layerbar__ur" />
     </div>
   );

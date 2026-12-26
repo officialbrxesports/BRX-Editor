@@ -1,3 +1,4 @@
+import { useImport } from '../../store/importStore';
 import { t } from '../../i18n';
 import { createId } from '../../engine/ids';
 import { loadImageMedia, loadMediaFromBlob } from '../../engine/media';
@@ -10,15 +11,19 @@ import { showToast } from '../../store/toastStore';
 export async function importAvFromPicker(mode: 'video' | 'audio' | 'extract'): Promise<void> {
   const file = await pickFile(mode === 'audio' ? '.mp3,.wav,.m4a,.aac,.ogg,.flac,audio/*' : 'video/*');
   if (file === null) return;
-  showToast('Loading…');
+  useImport.setState({ percent: 0 });
   try {
     // The extension tells the loader how to open the file again after saving.
     const name = mode === 'extract' ? `${file.name}.m4a` : file.name;
-    const media = await loadMediaFromBlob(file, name, createId());
+    const media = await loadMediaFromBlob(file, name, createId(), (percent) =>
+      useImport.setState({ percent }),
+    );
     const label = t(mode === 'video' ? 'mediaVideo' : 'mediaAudio');
     useEditorStore.getState().importImageLayer(media, label);
   } catch {
     showToast(t('importFailed'));
+  } finally {
+    useImport.setState({ percent: null });
   }
 }
 

@@ -1,3 +1,4 @@
+import { Waveform } from './Waveform';
 import './curve.css';
 import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
@@ -94,6 +95,7 @@ export function KeyframeLane({ layer, fields, rowKey }: Props) {
         {here ? <MinusCircleIcon /> : <PlusCircleIcon />}
       </button>
       <div className="klane__track klane__track--green" onPointerDown={pressDown} onPointerUp={tapEmpty} onPointerCancel={() => (press.current = null)}>
+        {/volume/i.test(rowKey) ? <Waveform layer={layer} /> : null}
         <span className="klane__label">{t('keyFrames')}</span>
         <span className="klane__head" style={{ left: `${percent(time)}%` }} />
         {times.map((v, i) => (

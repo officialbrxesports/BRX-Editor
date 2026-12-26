@@ -277,6 +277,9 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const p = get().project;
       const layer = createLayer({ kind: media.kind ?? 'image', name, fillId: null, media });
       if (media.duration !== undefined) layer.duration = media.duration;
+      if (media.kind === 'video' && isFourKClass(media.width, media.height)) {
+        set({ warning: { width: media.width, height: media.height } });
+      }
       layer.start = useTimeStore.getState().time;
       // Assumption: the first imported media sets the project to a Custom ratio at the
       // media's own size (screenshots 05, 12). Later media leave the project unchanged.

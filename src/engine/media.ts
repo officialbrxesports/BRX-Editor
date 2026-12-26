@@ -65,9 +65,14 @@ async function loadImage(
   }
 }
 
-export function loadMediaFromBlob(blob: Blob, fileName: string, id: string): Promise<MediaInfo> {
-  if (/\.(mp4|webm|mov|mkv|m4v)$/i.test(fileName)) return loadAv(blob, fileName, id, 'video');
-  if (/\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(fileName)) return loadAv(blob, fileName, id, 'audio');
+export function loadMediaFromBlob(
+  blob: Blob,
+  fileName: string,
+  id: string,
+  onProgress: (percent: number) => void = () => undefined,
+): Promise<MediaInfo> {
+  if (/\.(mp4|webm|mov|mkv|m4v)$/i.test(fileName)) return loadAv(blob, fileName, id, 'video', onProgress);
+  if (/\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(fileName)) return loadAv(blob, fileName, id, 'audio', onProgress);
   return loadImage(blob, fileName, id);
 }
 

@@ -1,3 +1,6 @@
+import type { Layer } from '../../engine/layers';
+import { editLayer } from '../../store/layerEdit';
+import { ValuePrompt } from './ValuePrompt';
 import { useState } from 'react';
 import './timelineLanes.css';
 import { t } from '../../i18n';
@@ -10,6 +13,14 @@ import type { ClipTimeKey } from './ClipTimeDialog';
 import { ClockIcon, MoreIcon, ScissorsIcon } from './timelineIcons';
 import { timeToPercent } from './timelineMap';
 
+/** Changes speed: the clip keeps the same part of its source. */
+function applyStretch(layer: Layer, percent: number): void {
+  if (!Number.isFinite(percent)) return;
+  const stretch = Math.min(1000, Math.max(10, percent)) / 100;
+  if (stretch === layer.stretch) return;
+  editLayer('Stretch', layer.id, { stretch, duration: (layer.duration / layer.stretch) * stretch });
+}
+
 export function TimelinePanel() {
   const { layers, duration, fps } = useEditorStore((s) => s.project);
   const selected = useEditorStore((s) => s.project.layers.find((l) => l.id === s.selectedId));
@@ -17,6 +28,7 @@ export function TimelinePanel() {
   const split = useEditorStore((s) => s.splitSelected);
   const { time, zoom, viewStart, playing } = useTimeStore();
   const span = duration / zoom;
+  const [stretching, setStretching] = useState(false);
   const [editing, setEditing] = useState<ClipTimeKey | null>(null);
 
   return (
@@ -32,6 +44,15 @@ export function TimelinePanel() {
             <button type="button" onClick={() => setEditing('duration')}>
               {formatTimecode(selected.duration, fps)}
             </button>
+            {selected.media?.duration ? (
+              <>
+                {' '}
+                {t('clipStretch')}{' '}
+                <button type="button" onClick={() => setStretching(true)}>
+                  {Math.round(selected.stretch * 100)}%
+                </button>
+              </>
+            ) : null}
           </span>
         ) : (
           <span className="tl__title">{t('timelineRoot')}</span>
@@ -39,10 +60,23 @@ export function TimelinePanel() {
         {/* TODO(next recording): clock and "..." actions. */}
         <button type="button" className="tl__btn"><ClockIcon /></button>
         {selected ? <button type="button" className="tl__btn" onClick={split}><ScissorsIcon /></button> : null}
+        {selected?.media?.duration ? (
+          <button type="button" className="tl__btn" aria-label={t('clipStretch')} onClick={() => applyStretch(selected, 100)}>
+            ⊢⊣
+          </button>
+        ) : null}
         <button type="button" className="tl__btn"><MoreIcon /></button>
       </div>
       {selected && editing ? (
         <ClipTimeDialog layer={selected} field={editing} onClose={() => setEditing(null)} />
+      ) : null}
+      {selected && stretching ? (
+        <ValuePrompt
+          title={t('clipStretch')}
+          initial={String(Math.round(selected.stretch * 100))}
+          onOk={(value) => applyStretch(selected, Number(value.replace('%', '')))}
+          onClose={() => setStretching(false)}
+        />
       ) : null}
       <div className="tl__body" onClick={() => selectLayer(null)}>
         <div className="tl__gutter" />

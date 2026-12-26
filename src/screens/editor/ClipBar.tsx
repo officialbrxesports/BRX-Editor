@@ -1,3 +1,4 @@
+import { Waveform } from './Waveform';
 import { layerLabel } from '../../engine/textProps';
 import { rowKeyframeTimes } from '../../engine/animation';
 import { LAYER_FIELDS } from '../../engine/layerFields';
@@ -83,6 +84,8 @@ export function ClipBar({ layer, span }: { layer: Layer; span: number }) {
           style={{ left: `${((k - layer.start) / layer.duration) * 100}%` }}
         />
       ))}
+      <Waveform layer={layer} />
+      {layer.kind === 'audio' ? <span>🔊</span> : null}
       <LayerTypeIcon kind={layer.kind} className="clip__icon" />
       <span className="clip__name">{layerLabel(layer)}</span>
       {selected ? <span className="clip__handle clip__handle--r" data-edge="right">◂▸</span> : null}

@@ -1,3 +1,4 @@
+import { useImport } from '../../store/importStore';
 import { layerLabel } from '../../engine/textProps';
 import { t } from '../../i18n';
 import { PlusIcon } from '../../components/icons';
@@ -37,6 +38,7 @@ export function LayerStrip() {
   const selectLayer = useEditorStore((s) => s.selectLayer);
   const timelineOpen = useEditorStore((s) => s.timelineOpen);
   const toggleTimeline = useEditorStore((s) => s.toggleTimeline);
+  const percent = useImport((s) => s.percent);
   const openNewLayer = useEditorStore((s) => s.openNewLayer);
 
   const rootSelected = selectedId === null || !layers.some((l) => l.id === selectedId);
@@ -76,6 +78,7 @@ export function LayerStrip() {
                 onSelect={() => selectLayer(layer.id)}
               />
             ))}
+            {percent !== null ? <span className="chip chip--loading">Loading {percent}%</span> : null}
             <button
               type="button"
               className="chip chip--add"

@@ -82,5 +82,5 @@ export function textOf(layer: Layer): TextProps {
 }
 
 export function layerLabel(layer: Layer): string {
-  return layer.kind === 'text' ? textOf(layer).text.replace(/\n/g, ' ') : layer.name;
+  return layer.kind === 'text' && !layer.renamed ? textOf(layer).text.replace(/\n/g, ' ') : layer.name;
 }
