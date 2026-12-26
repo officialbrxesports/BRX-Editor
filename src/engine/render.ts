@@ -1,3 +1,5 @@
+import { drawMotionBlur } from './motionBlur';
+import { useFrames } from './videoFrames';
 import { drawWithBeatFx, hasBeatFx } from './beatRender';
 import { syncFrame } from './videoFrames';
 import { evaluateLayer } from './animation';
@@ -23,6 +25,10 @@ export interface RenderOptions {
   time: number;
   /** Do not move the video elements (echo copies reuse the current frame). */
   noSync?: boolean;
+  /** Frame rate, for the motion blur shutter (default 30). */
+  fps?: number;
+  /** Preview limit of motion blur samples; the export leaves it out. */
+  maxSamples?: number;
 }
 
 interface Bounds {
@@ -131,14 +137,57 @@ function drawBorder(
   }
 }
 
+/** The current picture of the layer used as a text's texture. */
+function textureOf(layer: Layer, options: RenderOptions, layers: readonly Layer[]): LayerSource | null {
+  const text = textOf(layer);
+  const picked = layers.find((l) => l.id === text.textureId);
+  if (text.fillType !== 'texture' || !picked) return null;
+  const stamp = `${picked.id}:${options.time}:${useFrames.getState().version}`;
+  if (picked.kind === 'text') {
+    // A textured text is not used as a texture again (no cycles).
+    if (textOf(picked).fillType === 'texture') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(options.width * options.scale));
+    canvas.height = Math.max(1, Math.round(options.height * options.scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    renderLayer(ctx, picked, options, layers);
+    return { source: canvas, sourceWidth: canvas.width, sourceHeight: canvas.height, stamp };
+  }
+  if (!options.noSync) syncFrame(evaluateLayer(picked, options.time), options.time);
+  const source = layerSource(picked);
+  return source && { ...source, stamp: picked.kind === 'video' ? stamp : picked.media?.id ?? picked.id };
+}
+
+/** One layer, with motion blur when it is on and the layer moves. */
+function paintLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  options: RenderOptions,
+  all: readonly Layer[],
+): void {
+  if (!options.noSync) syncFrame(evaluateLayer(layer, options.time), options.time);
+  const blurred = drawMotionBlur(
+    ctx,
+    layer,
+    options.time,
+    options.fps ?? 30,
+    options.maxSamples ?? 128,
+    (target, state, time) => renderLayer(target, layer, { ...options, time, noSync: true }, all, state),
+  );
+  if (!blurred) renderLayer(ctx, layer, { ...options, noSync: true }, all);
+}
+
 function renderLayer(
   ctx: CanvasRenderingContext2D,
   source: Layer,
   options: RenderOptions,
   layers: readonly Layer[],
+  evaluated?: Layer,
 ): void {
   const { width, height, scale } = options;
-  const layer = evaluateLayer(source, options.time);
+  // Motion blur samples arrive already evaluated.
+  const layer = evaluated ?? evaluateLayer(source, options.time);
   if (!options.noSync) syncFrame(layer, options.time);
   const rect = layerRect(layer, width, height);
   const src = layerSource(layer);
@@ -160,8 +209,7 @@ function renderLayer(
   ctx.translate(-pivot.x, -pivot.y);
   if (src !== null) drawBorder(ctx, src, rect, layer.border, bounds);
   else {
-    const picked = layers.find((l) => l.id === textOf(layer).textureId);
-    drawText(ctx, layer, rect, width, options.time - layer.start, picked ? layerSource(picked) : null);
+    drawText(ctx, layer, rect, width, options.time - layer.start, textureOf(layer, options, layers));
   }
   ctx.restore();
 }
@@ -178,10 +226,10 @@ export function paintLayers(
   for (const layer of list) {
     if (!layer.visible || !activeAt(layer, options.time)) continue;
     const now = evaluateLayer(layer, options.time);
-    if (!hasBeatFx(now)) renderLayer(ctx, layer, options, all);
+    if (!hasBeatFx(now)) paintLayer(ctx, layer, options, all);
     else {
       drawWithBeatFx(ctx, now, options.time, (target, dt) =>
-        renderLayer(target, layer, { ...options, time: options.time + dt, noSync: dt !== 0 }, all),
+        paintLayer(target, layer, { ...options, time: options.time + dt, noSync: dt !== 0 }, all),
       );
     }
   }
@@ -198,8 +246,10 @@ export function clearFrame(ctx: CanvasRenderingContext2D): void {
  * Draws the full composite at `options.time`: every visible, active layer in list order (later =
  * on top). The selection and Preview Render Mode never change the picture; "Current Layer" is only
  * a caching strategy of the preview (see previewRender.ts).
- * TODO(next recording): Text 3D, Group and Adjustment layers, Link To (parenting) and Motion Blur
- * are not rendered yet.
+ * Motion Blur averages sub-frame samples of the layer's own transform (motionBlur.ts); a video
+ * uses its current frame for all of them.
+ * TODO(next recording): Text 3D, Group and Adjustment layers and Link To (parenting) are not
+ * rendered yet.
  */
 export function renderProject(
   ctx: CanvasRenderingContext2D,

@@ -6,6 +6,8 @@ export interface LayerSource {
   source: CanvasImageSource;
   sourceWidth: number;
   sourceHeight: number;
+  /** Changes when the picture changes (texture cache). */
+  stamp?: string;
 }
 
 /** The picture a layer draws (decoded image or generated fill), or null if it has none. */

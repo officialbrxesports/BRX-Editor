@@ -42,6 +42,7 @@ function cached(
     options.scale,
     options.time,
     options.selectedId,
+    options.maxSamples,
     document.fonts.status,
     document.fonts.size,
     useFrames.getState().version,
@@ -66,7 +67,11 @@ export function createPreviewRenderer() {
   let below: Cached | null = null;
   let above: Cached | null = null;
 
-  return (
+  // Motion blur budget: lowered while frames arrive late, raised again when they are fast.
+  let budget = 8;
+  let lastFrame = 0;
+
+  const paint = (
     ctx: CanvasRenderingContext2D,
     layers: readonly Layer[],
     options: RenderOptions,
@@ -99,5 +104,21 @@ export function createPreviewRenderer() {
       above = null;
       paintLayers(ctx, over, options, layers);
     }
+  };
+
+  return (
+    ctx: CanvasRenderingContext2D,
+    layers: readonly Layer[],
+    options: RenderOptions,
+    playing: boolean,
+  ): void => {
+    const now = performance.now();
+    const gap = now - lastFrame;
+    lastFrame = playing ? now : 0;
+    if (playing && gap < 1000) {
+      if (gap > 50) budget = Math.max(4, budget >> 1);
+      else if (gap < 25) budget = Math.min(8, budget + 1);
+    }
+    paint(ctx, layers, { ...options, maxSamples: playing ? budget : 32 }, playing);
   };
 }

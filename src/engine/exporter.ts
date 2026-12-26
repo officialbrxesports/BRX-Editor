@@ -62,6 +62,7 @@ export async function exportVideo(project: Project, options: ExportOptions): Pro
   const scale = canvas.width / project.width;
   const draw = (time: number): void => {
     renderProject(ctx, project.layers, {
+      fps: project.fps,
       width: project.width,
       height: project.height,
       scale,

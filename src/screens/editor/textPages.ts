@@ -41,7 +41,7 @@ export function textPage(key: PageKey, layerId = ''): Page {
       return { title: t('fontChinese'), options: Object.entries(CJK_FONTS).map(([id, f]) => ({ id, label: f.label })) };
     case 'textureId': {
       const layers = useEditorStore.getState().project.layers;
-      const right = layers.slice(layers.findIndex((l) => l.id === layerId) + 1);
+      const right = layers.slice(layers.findIndex((l) => l.id === layerId) + 1).filter((l) => l.kind !== 'audio');
       return {
         title: t('optTexture'),
         note: t('textureWarn'),

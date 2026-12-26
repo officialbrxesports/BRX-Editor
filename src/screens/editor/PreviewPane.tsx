@@ -37,6 +37,7 @@ export function PreviewPane() {
   const selectedId = useEditorStore((s) => s.selectedId);
   const time = useTimeStore((s) => s.time);
   const playing = useTimeStore((s) => s.playing);
+  const fps = useEditorStore((s) => s.project.fps);
   const [render] = useState(createPreviewRenderer);
   const frame = useFrames((s) => s.version);
 
@@ -61,9 +62,10 @@ export function PreviewPane() {
       selectedId,
       mode: previewRenderMode,
       time,
+      fps,
     };
     render(ctx, layers, options, playing);
-  }, [render, layers, width, height, canvasW, canvasH, selectedId, previewRenderMode, time, playing, frame]);
+  }, [render, layers, width, height, canvasW, canvasH, selectedId, previewRenderMode, time, playing, frame, fps]);
 
   return (
     <div

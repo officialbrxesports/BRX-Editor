@@ -28,7 +28,7 @@ export function drawText(
   const key = JSON.stringify([
     props, q, w, h, rect.width,
     jumping ? Math.round(since * 60) : -1,
-    (texture?.source as HTMLImageElement | undefined)?.src ?? texture?.sourceWidth,
+    texture?.stamp,
     document.fonts.check(font),
   ]);
   const finish = (canvas: HTMLCanvasElement): void => {
