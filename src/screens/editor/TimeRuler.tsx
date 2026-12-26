@@ -1,3 +1,4 @@
+import { beatTimes } from '../../engine/beatEffects';
 import { rowKeyframeTimes } from '../../engine/animation';
 import { LAYER_FIELDS } from '../../engine/layerFields';
 import { clipColor, timeToPercent } from './timelineMap';
@@ -67,6 +68,7 @@ export function TimeRuler() {
 
   const keyTimes = selected ? rowKeyframeTimes(selected, LAYER_FIELDS) : [];
 
+  const bookmarks = useEditorStore((s) => s.project.bookmarks);
   const ticks = Array.from({ length: TICK_COUNT + 1 }, (_, i) => i);
 
   return (
@@ -92,6 +94,9 @@ export function TimeRuler() {
               opacity: selected ? 1 : 0.75,
             }}
           />
+        ))}
+        {[...(bookmarks ?? []), ...layers.flatMap((l) => beatTimes(l).map((b) => b.time))].map((m, i) => (
+          <span key={i} className="ruler__beat" style={{ left: `${toPercent(m)}%` }} />
         ))}
         {keyTimes.map((k) => (
           <span

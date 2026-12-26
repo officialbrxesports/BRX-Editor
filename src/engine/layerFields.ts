@@ -1,3 +1,4 @@
+import { BEAT_FIELDS, isBeatField } from './beatFields';
 import { avOf } from './avProps';
 import { STYLE_FIELDS, isStyleField } from './textStyle';
 import { textOf } from './textProps';
@@ -6,6 +7,7 @@ import type { Layer } from './layers';
 
 /** Every number the Inspector lets the user drag (and animate). */
 export const LAYER_FIELDS = [
+  ...BEAT_FIELDS,
   'volume',
   'leftVolume',
   'rightVolume',
@@ -37,6 +39,9 @@ export interface Keyframe {
   /** Seconds. */
   time: number;
   value: number;
+  /** Set on keys written by the Beat Tool (and which effect wrote them). */
+  src?: 'beat';
+  fx?: string;
   /** Shape of the segment starting here; missing = linear (old projects). */
   mode?: KeyMode;
   curve?: Curve;
@@ -51,6 +56,7 @@ export type Animation = Partial<Record<LayerField, Keyframe[]>>;
 export function readField(layer: Layer, field: LayerField): number {
   const tf = layer.transform;
   const mb = layer.motionBlur;
+  if (isBeatField(field)) return layer.beatFx?.[field] ?? 0;
   if (isStyleField(field)) return textOf(layer)[field];
   if (field === 'volume' || field === 'leftVolume' || field === 'rightVolume') return avOf(layer)[field];
   switch (field) {
@@ -102,6 +108,7 @@ export function writeRaw(layer: Layer, field: LayerField, value: number): Partia
   if (field === 'volume' || field === 'leftVolume' || field === 'rightVolume') {
     return { av: { ...layer.av, [field]: value } };
   }
+  if (isBeatField(field)) return { beatFx: { ...layer.beatFx, [field]: value } };
   if (isStyleField(field)) return { textProps: { ...layer.textProps, [field]: value } };
   const tf = layer.transform;
   const mb = layer.motionBlur;

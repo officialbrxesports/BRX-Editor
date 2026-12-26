@@ -31,6 +31,8 @@ export interface Project {
   previewRenderMode: PreviewRenderMode;
   /** Seconds. */
   duration: number;
+  /** Project seconds. */
+  bookmarks?: number[];
   layers: Layer[];
 }
 

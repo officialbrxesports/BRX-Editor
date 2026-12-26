@@ -1,3 +1,4 @@
+import { drawWithBeatFx, hasBeatFx } from './beatRender';
 import { syncFrame } from './videoFrames';
 import { evaluateLayer } from './animation';
 import { textOf } from './textProps';
@@ -20,6 +21,8 @@ export interface RenderOptions {
   mode: PreviewRenderMode;
   /** Playhead time in seconds (animated properties are evaluated here). */
   time: number;
+  /** Do not move the video elements (echo copies reuse the current frame). */
+  noSync?: boolean;
 }
 
 interface Bounds {
@@ -136,7 +139,7 @@ function renderLayer(
 ): void {
   const { width, height, scale } = options;
   const layer = evaluateLayer(source, options.time);
-  syncFrame(layer, options.time);
+  if (!options.noSync) syncFrame(layer, options.time);
   const rect = layerRect(layer, width, height);
   const src = layerSource(layer);
   if (rect === null || (src === null && layer.kind !== 'text')) return;
@@ -173,7 +176,14 @@ export function paintLayers(
   ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = true;
   for (const layer of list) {
-    if (layer.visible && activeAt(layer, options.time)) renderLayer(ctx, layer, options, all);
+    if (!layer.visible || !activeAt(layer, options.time)) continue;
+    const now = evaluateLayer(layer, options.time);
+    if (!hasBeatFx(now)) renderLayer(ctx, layer, options, all);
+    else {
+      drawWithBeatFx(ctx, now, options.time, (target, dt) =>
+        renderLayer(target, layer, { ...options, time: options.time + dt, noSync: dt !== 0 }, all),
+      );
+    }
   }
 }
 

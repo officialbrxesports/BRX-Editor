@@ -1,3 +1,5 @@
+import type { BeatEffect } from '../../engine/beatEffects';
+import { useBeats } from '../../store/beatStore';
 import { useBackHandler } from '../../platform/useBackHandler';
 import { useInspectorUi } from '../../store/inspectorUiStore';
 import { setTextProps } from '../../store/textActions';
@@ -29,7 +31,9 @@ export function TextPageHost({ layerId, page }: { layerId: string; page: PageKey
           open(id);
           return;
         }
-        if (fontSub) setTextProps(layerId, { fontId: id });
+        if (page === 'beatEffect') useBeats.setState({ effect: id as BeatEffect });
+        else if (page === 'beatTarget') useBeats.setState({ target: id });
+        else if (fontSub) setTextProps(layerId, { fontId: id });
         else if (page === 'textureId') setTextProps(layerId, { textureId: id === 'self' ? null : id });
         else setTextProps(layerId, { [page]: id });
         open(null);

@@ -1,3 +1,4 @@
+import { EFFECTS } from '../../engine/beatEffects';
 import type { PickerThumb } from './pickers';
 import { t } from '../../i18n';
 import { useEditorStore } from '../../store/editorStore';
@@ -5,6 +6,8 @@ import { ANIMATIONS, CJK_FONTS, FONTS, layerLabel } from '../../engine/textProps
 
 export type PageKey =
   | 'fontId'
+  | 'beatEffect'
+  | 'beatTarget'
   | 'fontStyle'
   | 'bvType'
   | 'fontFamily'
@@ -59,6 +62,21 @@ export function textPage(key: PageKey, layerId = ''): Page {
       };
     case 'bvType':
       return { title: t('propType'), options: list(['outer', t('fxOuterBevel')], ['inner', t('fxInnerBevel')]) };
+    case 'beatEffect': {
+      const names = ['fxScale', 'fxJumpName', 'fxRandom', 'beatFlash', 'fxGlow', 'beatGhost', 'beatRgb', 'beatGlitch', 'fxVelocity'] as const;
+      return { title: t('beatEffect'), options: EFFECTS.map((id, i) => ({ id, label: t(names[i]) })) };
+    }
+    case 'beatTarget':
+      return {
+        title: t('beatApply'),
+        options: [
+          { id: 'self', label: t('linkSelf') },
+          ...useEditorStore
+            .getState()
+            .project.layers.filter((l) => l.id !== layerId && l.kind !== 'audio')
+            .map((l) => ({ id: l.id, label: layerLabel(l), thumb: { url: l.media?.url ?? null, fillId: l.fillId } })),
+        ],
+      };
     case 'renderQuality':
       return {
         title: t('propRenderQuality'),

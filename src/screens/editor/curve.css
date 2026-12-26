@@ -76,3 +76,15 @@
 .ring { position: relative; flex: none; width: min(180px, 70%); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; touch-action: none; background: radial-gradient(closest-side, var(--row) 71%, transparent 72%), conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
 .ring__sq { position: absolute; inset: 25%; background-image: linear-gradient(transparent, #000), linear-gradient(90deg, #fff, transparent); }
 .ring i { position: absolute; width: 10px; height: 10px; margin: -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 2px #000; pointer-events: none; }
+.beat { display: flex; flex-direction: column; gap: 8px; padding: 8px; background: var(--row); color: var(--text); }
+.beat__row { display: flex; gap: 8px; }
+.beat button { border: 0; padding: 7px; font: inherit; color: #fff; }
+.beat__detect { flex: 1; background: var(--accent); }
+.beat__clear { flex: 1; background: #666; }
+.beat__picks button { flex: 1; background: none; color: var(--text); }
+.beat__picks b { color: var(--accent); font-weight: 400; }
+.beat__go { width: 100%; background: #f85048; }
+.bslider { display: flex; align-items: center; gap: 8px; }
+.bslider input { flex: 1; min-width: 0; appearance: none; height: 2px; background: #fff; }
+.bslider input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+.bslider b { font-weight: 400; min-width: 40px; text-align: right; }

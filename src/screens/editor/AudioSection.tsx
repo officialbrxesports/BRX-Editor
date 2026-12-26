@@ -1,3 +1,4 @@
+import { BeatTool } from './BeatTool';
 import { useState } from 'react';
 import { t } from '../../i18n';
 import { avOf } from '../../engine/avProps';
@@ -41,6 +42,7 @@ export function AudioSection({ layer }: { layer: Layer }) {
       </div>
       {open ? (
         <>
+          <BeatTool layer={layer} />
           {volume('volume')}
           {channel('leftEnabled', t('propLeftChannel'))}
           {volume('leftVolume')}

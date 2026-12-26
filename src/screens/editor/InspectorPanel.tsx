@@ -1,3 +1,4 @@
+import { BeatEffectsSection } from './BeatEffectsSection';
 import { t } from '../../i18n';
 import { ExportIcon } from '../../components/icons';
 import { useEditorStore } from '../../store/editorStore';
@@ -22,7 +23,10 @@ export function InspectorPanel() {
 
       <div className="inspector__body">
         {layer !== null ? (
+          <>
           <LayerInspector layer={layer} />
+          {layer.kind !== 'audio' ? <BeatEffectsSection layer={layer} /> : null}
+          </>
         ) : (
           <>
             <ProjectSettingsSection />

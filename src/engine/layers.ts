@@ -1,3 +1,5 @@
+import type { Beat } from './beats';
+import type { BeatField } from './beatFields';
 import type { AvProps } from './avProps';
 import type { TextProps } from './textProps';
 import type { LayerField } from './layerFields';
@@ -65,6 +67,9 @@ export interface Layer {
   duration: number;
   /** 1 = 100% (used by Video later). */
   stretch: number;
+  /** Detected beats, in source seconds. */
+  beats?: Beat[];
+  beatFx?: Partial<Record<BeatField, number>>;
   av?: Partial<AvProps>;
   textProps?: Partial<TextProps>;
   /** Expression lines per field. */

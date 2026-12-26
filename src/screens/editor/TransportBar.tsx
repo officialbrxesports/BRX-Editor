@@ -1,3 +1,5 @@
+import { beatTimes } from '../../engine/beatEffects';
+import { bookmarkAt, toggleBookmark } from '../../store/bookmarkActions';
 import { formatTimecode } from '../../engine/timecode';
 import { keyframeTimes, nextFrameTime, prevFrameTime } from '../../engine/timeline';
 import { ExportIcon } from '../../components/icons';
@@ -29,6 +31,8 @@ export function TransportBar() {
   const fps = useEditorStore((s) => s.project.fps);
   const time = useTimeStore((s) => s.time);
   const playing = useTimeStore((s) => s.playing);
+  const bookmarks = useEditorStore((s) => s.project.bookmarks);
+  const marked = bookmarkAt(bookmarks ?? [], time, fps) !== undefined;
 
   const duration = (): number => useEditorStore.getState().project.duration;
 
@@ -51,7 +55,12 @@ export function TransportBar() {
   // Assumption: with no keyframe in that direction, the buttons jump to the start / end.
   const jumpKeyframe = (direction: -1 | 1): void => {
     const now = useTimeStore.getState().time;
-    const times = keyframeTimes(useEditorStore.getState().project);
+    const { project } = useEditorStore.getState();
+    const times = [
+      ...keyframeTimes(project),
+      ...(project.bookmarks ?? []),
+      ...project.layers.flatMap((l) => beatTimes(l).map((b) => b.time)),
+    ];
     if (direction < 0) {
       const earlier = times.filter((t) => t < now - EPSILON);
       goTo(earlier.length > 0 ? Math.max(...earlier) : 0);
@@ -125,7 +134,10 @@ export function TransportBar() {
 
       <div className="transport__right">
         <ZoomSlider />
-        <button type="button" className="tbtn" aria-label="Bookmark" onClick={noop}>
+        <button type="button" className="tbtn" aria-label="Bookmark"
+          style={marked ? { color: 'var(--clip-select)' } : undefined}
+          onClick={() => toggleBookmark(useTimeStore.getState().time)}
+        >
           <BookmarkIcon />
         </button>
         <button type="button" className="tbtn tbtn--help" aria-label="Help" onClick={noop}>

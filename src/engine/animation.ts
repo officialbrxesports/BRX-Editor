@@ -26,7 +26,7 @@ export function withoutField(animation: Animation, field: LayerField): Animation
 export function upsertKeyframe(frames: readonly Keyframe[], time: number, value: number): Keyframe[] {
   const rest = frames.filter((k) => !sameTime(k.time, time));
   const old = frames.find((k) => sameTime(k.time, time));
-  return [...rest, { ...old, time, value }].sort((a, b) => a.time - b.time);
+  return [...rest, { ...old, time, value, src: undefined, fx: undefined }].sort((a, b) => a.time - b.time);
 }
 
 /**
@@ -71,7 +71,7 @@ export function evaluateLayer(layer: Layer, time: number): Layer {
 
 /** What changes when a layer is edited (and what undo has to restore). */
 export function snapshotAll(layer: Layer): Partial<Layer> {
-  return { av: layer.av, textProps: layer.textProps, transform: layer.transform, motionBlur: layer.motionBlur, animation: layer.animation };
+  return { beatFx: layer.beatFx, av: layer.av, textProps: layer.textProps, transform: layer.transform, motionBlur: layer.motionBlur, animation: layer.animation };
 }
 
 /** Sets a field: a keyframe at `time` if the field is animated, else the plain value. */
@@ -150,7 +150,7 @@ export function toggleAnimation(layer: Layer, fields: readonly LayerField[], tim
       base = { ...base, ...writeRaw(base, field, readField(current, field)) };
       animation = withoutField(animation, field);
     }
-    return { av: base.av, textProps: base.textProps, transform: base.transform, motionBlur: base.motionBlur, animation };
+    return { beatFx: base.beatFx, av: base.av, textProps: base.textProps, transform: base.transform, motionBlur: base.motionBlur, animation };
   }
   let animation = layer.animation;
   for (const field of fields) animation = withFrames(animation, field, []);
