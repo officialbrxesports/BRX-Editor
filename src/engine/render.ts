@@ -161,28 +161,39 @@ function renderLayer(
   ctx.restore();
 }
 
+/** Paints `list` onto the canvas as it is; `all` is needed to find texture source layers. */
+export function paintLayers(
+  ctx: CanvasRenderingContext2D,
+  list: readonly Layer[],
+  options: RenderOptions,
+  all: readonly Layer[],
+): void {
+  ctx.globalAlpha = 1;
+  ctx.imageSmoothingEnabled = true;
+  for (const layer of list) {
+    if (layer.visible && activeAt(layer, options.time)) renderLayer(ctx, layer, options, all);
+  }
+}
+
+export function clearFrame(ctx: CanvasRenderingContext2D): void {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+}
+
 /**
- * Draws the project into a canvas at `options.time`. Layers are painted in list order (later =
- * on top). Preview Render Mode "Current Layer" draws only the selected layer (when one is
- * selected); "Full" draws everything.
- * TODO(next recording): Text, Text 3D, Group and Adjustment layers, Link To (parenting) and
- * Motion Blur are not rendered yet.
+ * Draws the full composite at `options.time`: every visible, active layer in list order (later =
+ * on top). The selection and Preview Render Mode never change the picture; "Current Layer" is only
+ * a caching strategy of the preview (see previewRender.ts).
+ * TODO(next recording): Text 3D, Group and Adjustment layers, Link To (parenting) and Motion Blur
+ * are not rendered yet.
  */
 export function renderProject(
   ctx: CanvasRenderingContext2D,
   layers: readonly Layer[],
   options: RenderOptions,
 ): void {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = 1;
-  ctx.imageSmoothingEnabled = true;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-
-  const selected = layers.find((l) => l.id === options.selectedId) ?? null;
-  const list = options.mode === 'currentLayer' && selected !== null ? [selected] : layers;
-
-  for (const layer of list) {
-    if (layer.visible && activeAt(layer, options.time)) renderLayer(ctx, layer, options, layers);
-  }
+  clearFrame(ctx);
+  paintLayers(ctx, layers, options, layers);
 }
