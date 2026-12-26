@@ -18,7 +18,7 @@ export interface Rect {
 
 /** The untransformed area a layer covers in the project canvas, or null if it has none yet. */
 export function layerRect(layer: Layer, canvasW: number, canvasH: number): Rect | null {
-  if (layer.kind === 'image' && layer.media !== null) {
+  if ((layer.kind === 'image' || layer.kind === 'video') && layer.media !== null) {
     const fit = Math.min(canvasW / layer.media.width, canvasH / layer.media.height);
     const width = layer.media.width * fit;
     const height = layer.media.height * fit;

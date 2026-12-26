@@ -1,3 +1,4 @@
+import { loadAv } from './avMedia';
 import { createId } from './ids';
 import { MAX_SIZE, MIN_SIZE } from './project';
 import type { Resolution } from './project';
@@ -13,6 +14,11 @@ export interface MediaInfo {
   width: number;
   height: number;
   fileName: string;
+  /** Video and audio only (`url` is then the thumbnail). Missing = image. */
+  kind?: 'video' | 'audio';
+  src?: string;
+  duration?: number;
+  audio?: AudioBuffer;
 }
 
 /** 3840 x 2160. A project at or above this many pixels is "4K class". */
@@ -31,7 +37,7 @@ export function fitToLimits(width: number, height: number): Resolution {
   };
 }
 
-export async function loadMediaFromBlob(
+async function loadImage(
   blob: Blob,
   fileName: string,
   id: string,
@@ -57,6 +63,12 @@ export async function loadMediaFromBlob(
     URL.revokeObjectURL(url);
     throw error;
   }
+}
+
+export function loadMediaFromBlob(blob: Blob, fileName: string, id: string): Promise<MediaInfo> {
+  if (/\.(mp4|webm|mov|mkv|m4v)$/i.test(fileName)) return loadAv(blob, fileName, id, 'video');
+  if (/\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(fileName)) return loadAv(blob, fileName, id, 'audio');
+  return loadImage(blob, fileName, id);
 }
 
 export function loadImageMedia(file: File): Promise<MediaInfo> {

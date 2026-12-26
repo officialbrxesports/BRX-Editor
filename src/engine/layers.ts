@@ -1,3 +1,4 @@
+import type { AvProps } from './avProps';
 import type { TextProps } from './textProps';
 import type { LayerField } from './layerFields';
 import { defaultDuration } from './clips';
@@ -5,7 +6,7 @@ import { createId } from './ids';
 import type { Animation } from './layerFields';
 import type { MediaInfo } from './media';
 
-export const LAYER_KINDS = ['group', 'text', 'text3d', 'adjustment', 'fill', 'image'] as const;
+export const LAYER_KINDS = ['group', 'text', 'text3d', 'adjustment', 'fill', 'image', 'video', 'audio'] as const;
 export type LayerKind = (typeof LAYER_KINDS)[number];
 
 export const FILL_IDS = [
@@ -64,6 +65,7 @@ export interface Layer {
   duration: number;
   /** 1 = 100% (used by Video later). */
   stretch: number;
+  av?: Partial<AvProps>;
   textProps?: Partial<TextProps>;
   /** Expression lines per field. */
   expressions?: Partial<Record<LayerField, string[]>>;

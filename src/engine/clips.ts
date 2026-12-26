@@ -20,6 +20,24 @@ const snap = (t: number, fps: number): number => Math.round(t * fps) / fps;
 /** New timing after dragging a clip by `delta` seconds. */
 export function dragClip(layer: Layer, mode: ClipDrag, delta: number, fps: number): Layer {
   const end = layer.start + layer.duration;
+  // Video and audio cannot be extended beyond their source.
+  const length = layer.media?.duration;
+  const trimIn = layer.av?.trimIn ?? 0;
+  if (mode !== 'move' && length !== undefined) {
+    const d = snap(delta, fps);
+    if (mode === 'right') {
+      const max = (length - trimIn) * layer.stretch;
+      return { ...layer, duration: Math.min(max, Math.max(1 / fps, layer.duration + d)) };
+    }
+    const lowest = Math.max(-trimIn * layer.stretch, -layer.start);
+    const cut = Math.min(layer.duration - 1 / fps, Math.max(lowest, d));
+    return {
+      ...layer,
+      start: layer.start + cut,
+      duration: layer.duration - cut,
+      av: { ...layer.av, trimIn: trimIn + cut / layer.stretch },
+    };
+  }
   if (mode === 'move') return { ...layer, start: Math.max(0, snap(layer.start + delta, fps)) };
   if (mode === 'right') {
     return { ...layer, duration: Math.max(1 / fps, snap(layer.duration + delta, fps)) };
@@ -34,6 +52,14 @@ export function splitLayer(layer: Layer, time: number, newId: string): [Layer, L
   if (time <= layer.start + 1e-6 || time >= end - 1e-6) return null;
   return [
     { ...layer, duration: time - layer.start },
-    { ...layer, id: newId, start: time, duration: end - time },
+    {
+      ...layer,
+      id: newId,
+      start: time,
+      duration: end - time,
+      av: layer.media?.duration
+        ? { ...layer.av, trimIn: (layer.av?.trimIn ?? 0) + (time - layer.start) / layer.stretch }
+        : layer.av,
+    },
   ];
 }

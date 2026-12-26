@@ -1,3 +1,4 @@
+import { useFrames } from './videoFrames';
 import type { Layer } from './layers';
 import { layerSource } from './layerSource';
 import { clearFrame, paintLayers, renderProject } from './render';
@@ -43,6 +44,7 @@ function cached(
     options.selectedId,
     document.fonts.status,
     document.fonts.size,
+    useFrames.getState().version,
     ...list.flatMap((l) => [l, layerSource(l)?.source]),
   ];
   if (previous && previous.key.length === key.length && previous.key.every((v, i) => v === key[i])) {

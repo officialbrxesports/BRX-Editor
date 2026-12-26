@@ -15,6 +15,7 @@ import {
   WarnIcon,
 } from './layerIcons';
 import { TextSection } from './TextSection';
+import { AudioSection } from './AudioSection';
 import { TransformSection } from './TransformSection';
 
 interface PropRow {
@@ -49,6 +50,15 @@ export function LayerInspector({ layer }: LayerInspectorProps) {
       <>
         <TransformSection layer={layer} />
         <TextSection layer={layer} />
+      </>
+    );
+  }
+
+  if (layer.kind === 'video' || layer.kind === 'audio') {
+    return (
+      <>
+        {layer.kind === 'video' ? <TransformSection layer={layer} /> : null}
+        <AudioSection layer={layer} />
       </>
     );
   }

@@ -33,6 +33,9 @@ export const FIELD_SPECS: Record<LayerField, FieldSpec> = {
       return [f, { labelKey, axis: '', history: 'Style', step, decimals, min, max }];
     }),
   ) as Record<StyleField, FieldSpec>),
+  volume: { labelKey: 'propVolume', axis: '', history: 'Volume', step: 0.5, decimals: 0, min: 0, max: 200 },
+  leftVolume: { labelKey: 'propVolume', axis: '', history: 'Volume', step: 0.5, decimals: 0, min: 0, max: 200 },
+  rightVolume: { labelKey: 'propVolume', axis: '', history: 'Volume', step: 0.5, decimals: 0, min: 0, max: 200 },
   posX: { labelKey: 'propPosition', axis: 'X', history: 'Position', step: 0.004, decimals: 2, min: -100, max: 100 },
   posY: { labelKey: 'propPosition', axis: 'Y', history: 'Position', step: 0.004, decimals: 2, min: -100, max: 100 },
   scaleX: { labelKey: 'propScale', axis: 'X', history: 'Scale', step: 0.004, decimals: 2, min: -100, max: 100 },

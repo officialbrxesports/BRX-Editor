@@ -1,3 +1,6 @@
+import { audioContext } from './audioContext';
+import { startMix } from './audioEngine';
+import { prepareFrames, setVideoPlaying } from './videoFrames';
 import { loadFonts } from './textLayout';
 import { renderProject } from './render';
 import type { Project } from './project';
@@ -15,6 +18,9 @@ export interface ExportOptions {
 export class ExportUnsupportedError extends Error {}
 
 const MIME_CANDIDATES = [
+  'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+  'video/webm;codecs=vp9,opus',
+  'video/webm;codecs=vp8,opus',
   'video/mp4;codecs=avc1.42E01E',
   'video/webm;codecs=vp9',
   'video/webm;codecs=vp8',
@@ -38,7 +44,7 @@ function sleep(ms: number): Promise<void> {
 
 /**
  * Renders the project and records it with MediaRecorder.
- * TODO(next recording): this records in real time (a 10 s project takes 10 s), has no audio,
+ * TODO(next recording): this records in real time (a 10 s project takes 10 s),
  * and the export settings dialog (resolution, quality, format) was not recorded.
  */
 export async function exportVideo(project: Project, options: ExportOptions): Promise<ExportResult> {
@@ -66,6 +72,11 @@ export async function exportVideo(project: Project, options: ExportOptions): Pro
   };
 
   const stream = canvas.captureStream(project.fps);
+  await prepareFrames(project.layers, 0);
+  draw(0);
+  const out = project.layers.some((l) => l.media?.audio) ? audioContext().createMediaStreamDestination() : null;
+  out?.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
+  setVideoPlaying(true);
   const bits = Math.min(40_000_000, Math.max(2_000_000, canvas.width * canvas.height * project.fps * 0.1));
   const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bits });
   const chunks: Blob[] = [];
@@ -76,8 +87,8 @@ export async function exportVideo(project: Project, options: ExportOptions): Pro
     recorder.onstop = () => resolve();
   });
 
-  draw(0);
   recorder.start();
+  const mix = out ? startMix(project.layers, 0, out) : null;
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -93,6 +104,7 @@ export async function exportVideo(project: Project, options: ExportOptions): Pro
           resolve();
           return;
         }
+        mix?.update(time);
         draw(time);
         options.onProgress(time / project.duration);
         requestAnimationFrame(tick);
@@ -101,6 +113,8 @@ export async function exportVideo(project: Project, options: ExportOptions): Pro
     });
     await sleep(1000 / project.fps + 80);
   } finally {
+    mix?.stop();
+    setVideoPlaying(false);
     if (recorder.state !== 'inactive') recorder.stop();
     await stopped;
     stream.getTracks().forEach((track) => track.stop());

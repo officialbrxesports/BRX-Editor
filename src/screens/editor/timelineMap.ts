@@ -4,5 +4,6 @@ export function timeToPercent(time: number, viewStart: number, span: number): nu
 }
 
 export function clipColor(kind: string): string {
+  if (kind === 'video') return 'var(--clip-video)';
   return kind === 'text3d' ? 'var(--clip-text3d)' : 'var(--clip-green)';
 }

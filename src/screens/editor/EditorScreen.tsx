@@ -29,6 +29,7 @@ import { ColorPanel, isColorKey } from './ColorPanel';
 import type { ColorKey } from './ColorPanel';
 import { TextPageHost } from './TextPageHost';
 import type { PageKey } from './textPages';
+import { usePlaybackSound } from './usePlaybackSound';
 import { TextDialog } from './TextDialog';
 import { ValueDialog } from './ValueDialog';
 import { WarningDialog } from './WarningDialog';
@@ -44,6 +45,7 @@ export function EditorScreen() {
   const timelineOpen = useEditorStore((s) => s.timelineOpen);
   const curveRow = useInspectorUi((s) => s.curveRow);
   const textPage = useInspectorUi((s) => s.textPage);
+  usePlaybackSound();
   const topRef = useRef<HTMLDivElement>(null);
 
   usePlayback();

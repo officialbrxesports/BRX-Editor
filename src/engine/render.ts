@@ -1,3 +1,4 @@
+import { syncFrame } from './videoFrames';
 import { evaluateLayer } from './animation';
 import { textOf } from './textProps';
 import { drawText } from './textRender';
@@ -135,6 +136,7 @@ function renderLayer(
 ): void {
   const { width, height, scale } = options;
   const layer = evaluateLayer(source, options.time);
+  syncFrame(layer, options.time);
   const rect = layerRect(layer, width, height);
   const src = layerSource(layer);
   if (rect === null || (src === null && layer.kind !== 'text')) return;

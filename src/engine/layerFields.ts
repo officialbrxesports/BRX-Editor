@@ -1,3 +1,4 @@
+import { avOf } from './avProps';
 import { STYLE_FIELDS, isStyleField } from './textStyle';
 import { textOf } from './textProps';
 import type { Curve, KeyMode } from './bezier';
@@ -5,6 +6,9 @@ import type { Layer } from './layers';
 
 /** Every number the Inspector lets the user drag (and animate). */
 export const LAYER_FIELDS = [
+  'volume',
+  'leftVolume',
+  'rightVolume',
   ...STYLE_FIELDS,
   'fontSize',
   'spacing',
@@ -48,6 +52,7 @@ export function readField(layer: Layer, field: LayerField): number {
   const tf = layer.transform;
   const mb = layer.motionBlur;
   if (isStyleField(field)) return textOf(layer)[field];
+  if (field === 'volume' || field === 'leftVolume' || field === 'rightVolume') return avOf(layer)[field];
   switch (field) {
     case 'fontSize':
       return textOf(layer).fontSize;
@@ -94,6 +99,9 @@ export function readField(layer: Layer, field: LayerField): number {
 
 /** Sets the plain (non-animated) value of one field. Linked Scale is NOT applied here. */
 export function writeRaw(layer: Layer, field: LayerField, value: number): Partial<Layer> {
+  if (field === 'volume' || field === 'leftVolume' || field === 'rightVolume') {
+    return { av: { ...layer.av, [field]: value } };
+  }
   if (isStyleField(field)) return { textProps: { ...layer.textProps, [field]: value } };
   const tf = layer.transform;
   const mb = layer.motionBlur;

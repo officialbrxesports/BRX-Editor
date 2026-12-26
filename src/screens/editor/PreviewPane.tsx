@@ -1,3 +1,4 @@
+import { useFrames } from '../../engine/videoFrames';
 import './preview.css';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
@@ -37,6 +38,7 @@ export function PreviewPane() {
   const time = useTimeStore((s) => s.time);
   const playing = useTimeStore((s) => s.playing);
   const [render] = useState(createPreviewRenderer);
+  const frame = useFrames((s) => s.version);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -61,7 +63,7 @@ export function PreviewPane() {
       time,
     };
     render(ctx, layers, options, playing);
-  }, [render, layers, width, height, canvasW, canvasH, selectedId, previewRenderMode, time, playing]);
+  }, [render, layers, width, height, canvasW, canvasH, selectedId, previewRenderMode, time, playing, frame]);
 
   return (
     <div

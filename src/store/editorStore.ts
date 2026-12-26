@@ -275,11 +275,12 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     importImageLayer: (media, name) => {
       const p = get().project;
-      const layer = createLayer({ kind: 'image', name, fillId: null, media });
+      const layer = createLayer({ kind: media.kind ?? 'image', name, fillId: null, media });
+      if (media.duration !== undefined) layer.duration = media.duration;
       layer.start = useTimeStore.getState().time;
       // Assumption: the first imported media sets the project to a Custom ratio at the
       // media's own size (screenshots 05, 12). Later media leave the project unchanged.
-      const firstMedia = !p.layers.some((l) => l.media !== null);
+      const firstMedia = media.width > 0 && !p.layers.some((l) => (l.media?.width ?? 0) > 0);
       const size = fitToLimits(media.width, media.height);
       const before: Partial<Project> = { ratio: p.ratio, width: p.width, height: p.height };
       const after: Partial<Project> = firstMedia

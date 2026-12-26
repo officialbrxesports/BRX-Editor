@@ -1,3 +1,4 @@
+import { videoCanvas } from './videoFrames';
 import { fillCanvas } from './fills';
 import type { Layer } from './layers';
 
@@ -16,6 +17,10 @@ export function layerSource(layer: Layer): LayerSource | null {
   if (layer.kind === 'fill' && layer.fillId !== null) {
     const canvas = fillCanvas(layer.fillId);
     return { source: canvas, sourceWidth: canvas.width, sourceHeight: canvas.height };
+  }
+  if (layer.kind === 'video' && layer.media !== null) {
+    const canvas = videoCanvas(layer);
+    if (canvas) return { source: canvas, sourceWidth: canvas.width, sourceHeight: canvas.height };
   }
   return null;
 }
