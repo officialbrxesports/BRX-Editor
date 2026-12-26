@@ -1,3 +1,4 @@
+import { shift } from '../engine/tree';
 import type { Curve, KeyMode } from '../engine/bezier';
 import { KEYFRAME_EPSILON } from '../engine/animation';
 import {
@@ -134,18 +135,12 @@ export function toggleScaleLinked(): void {
 /** Move Up = later in the list (drawn above); Move Down = earlier. */
 export function moveSelectedLayer(delta: 1 | -1): void {
   const { project, selectedId } = useEditorStore.getState();
-  const from = project.layers.findIndex((l) => l.id === selectedId);
-  const to = from + delta;
-  if (from < 0 || to < 0 || to >= project.layers.length) return;
-  const swap = (): void =>
-    setLayers((layers) => {
-      const next = [...layers];
-      const a = next[from];
-      next[from] = next[to];
-      next[to] = a;
-      return next;
-    });
-  recordCommand('Move Layer', swap, swap);
+  if (selectedId === null) return;
+  const before = project.layers;
+  const after = shift(before, selectedId, delta);
+  if (after !== before) {
+    recordCommand('Move Layer', () => setLayers(() => after), () => setLayers(() => before));
+  }
 }
 
 export function copyTransform(): void {

@@ -17,7 +17,7 @@ const usesTexture = (layer: Layer): boolean =>
 function isLinked(selected: Layer, layers: readonly Layer[]): boolean {
   return (
     usesTexture(selected) ||
-    selected.linkTo !== null ||
+    layers.some((l) => l.linkTo !== null || l.parentId) ||
     layers.some(
       (l) => l.linkTo === selected.id || (usesTexture(l) && textOf(l).textureId === selected.id),
     )

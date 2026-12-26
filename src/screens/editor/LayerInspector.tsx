@@ -54,6 +54,8 @@ export function LayerInspector({ layer }: LayerInspectorProps) {
     );
   }
 
+  if (layer.kind === 'group') return <TransformSection layer={layer} />;
+
   if (layer.kind === 'video' || layer.kind === 'audio') {
     return (
       <>

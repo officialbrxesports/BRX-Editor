@@ -1,3 +1,5 @@
+import { childrenOf } from '../../engine/tree';
+import { useHierarchy } from '../../store/levelStore';
 import type { Layer } from '../../engine/layers';
 import { editLayer } from '../../store/layerEdit';
 import { ValuePrompt } from './ValuePrompt';
@@ -28,6 +30,7 @@ export function TimelinePanel() {
   const split = useEditorStore((s) => s.splitSelected);
   const { time, zoom, viewStart, playing } = useTimeStore();
   const span = duration / zoom;
+  const level = useHierarchy((s) => s.level);
   const [stretching, setStretching] = useState(false);
   const [editing, setEditing] = useState<ClipTimeKey | null>(null);
 
@@ -55,7 +58,11 @@ export function TimelinePanel() {
             ) : null}
           </span>
         ) : (
-          <span className="tl__title">{t('timelineRoot')}</span>
+          <span className="tl__title">
+            {level === null
+              ? t('timelineRoot')
+              : t('timelineRoot').replace(/\(.*\)/, `(${layers.find((l) => l.id === level)?.name})`)}
+          </span>
         )}
         {/* TODO(next recording): clock and "..." actions. */}
         <button type="button" className="tl__btn"><ClockIcon /></button>
@@ -81,7 +88,7 @@ export function TimelinePanel() {
       <div className="tl__body" onClick={() => selectLayer(null)}>
         <div className="tl__gutter" />
         <div className="tl__lanes">
-          {[...layers].reverse().map((layer) => (
+          {childrenOf(layers, level).reverse().map((layer) => (
             <div className="tl__lane" key={layer.id}>
               <ClipBar layer={layer} span={span} />
             </div>

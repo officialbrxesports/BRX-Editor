@@ -67,6 +67,8 @@ export interface Layer {
   duration: number;
   /** 1 = 100% (used by Video later). */
   stretch: number;
+  /** Id of the Group layer this one lives in. */
+  parentId?: string | null;
   /** The person gave the layer its own name. */
   renamed?: boolean;
   /** Detected beats, in source seconds. */

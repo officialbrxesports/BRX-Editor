@@ -1,3 +1,5 @@
+import { useEditorStore } from '../../store/editorStore';
+import { outerMatrix } from '../../engine/matrix';
 import { editField } from '../../engine/animation';
 import { textOf } from '../../engine/textProps';
 import { canvasToLocal } from '../../engine/placement';
@@ -77,19 +79,23 @@ export function SelectionOverlay({ layer, width, height, view }: SelectionOverla
   const rect = layerRect(layer, width, height);
   if (!activeAt(layer, time) || rect === null || view.width <= 0 || view.height <= 0) return null;
 
-  const toScreen = (p: Vec2): Vec2 => ({
-    x: view.left + (p.x * view.width) / width,
-    y: view.top + (p.y * view.height) / height,
-  });
+  // Groups and link parents move the handles too.
+  const project = useEditorStore.getState().project;
+  const outer = outerMatrix(layer, project.layers, time, width, height);
+  const toScreen = (local: Vec2): Vec2 => {
+    const p = outer.transformPoint(local);
+    return { x: view.left + (p.x * view.width) / width, y: view.top + (p.y * view.height) / height };
+  };
 
   const toCanvas = (e: HandleEvent): Vec2 | null => {
     const root = rootRef.current;
     if (!root) return null;
     const r = root.getBoundingClientRect();
-    return {
+    const p = outer.inverse().transformPoint({
       x: ((e.clientX - r.left - view.left) * width) / view.width,
       y: ((e.clientY - r.top - view.top) * height) / view.height,
-    };
+    });
+    return { x: p.x, y: p.y };
   };
 
   const finish = (e: HandleEvent) => {

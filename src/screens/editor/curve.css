@@ -94,3 +94,21 @@
 .flow { color: var(--text); }
 .flow__row { display: flex; gap: 10px; align-items: center; padding: 4px 0; }
 .flow__row > span { flex: 1; }
+.hmenu__back { position: fixed; inset: 0; z-index: 20; }
+.hmenu { position: absolute; left: 45%; top: 45%; display: flex; flex-direction: column; background: var(--header); border: 1px solid var(--accent); }
+.hmenu button { border: 0; background: none; color: var(--text); padding: 10px 16px; text-align: left; font: inherit; }
+.mgr { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; background: var(--row); color: var(--text); }
+.mgr__head, .mgr__bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: var(--header); }
+.mgr__head h2 { flex: 1; margin: 0; text-align: center; font-size: 1.1em; font-weight: 400; }
+.mgr button { border: 0; background: none; color: inherit; font: inherit; min-width: 32px; }
+.mgr button:disabled { opacity: 0.4; }
+.mgr__bar svg { width: 20px; height: 20px; }
+.mgr .mgr__confirm { background: #f85048; }
+.mgr .mgr__multi { margin-left: auto; border: 1px solid #777; padding: 4px 8px; }
+.mgr .mgr__multi.is-on { background: var(--accent); }
+.mgr__list { flex: 1; overflow-y: auto; }
+.mgr__row { display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; border-bottom: 1px solid #444; user-select: none; }
+.mgr__row.is-on { background: var(--accent); }
+.mgr__row.is-lifted, .lchip--lifted { box-shadow: 0 4px 12px #000; position: relative; z-index: 2; }
+.mgr__icon { width: 20px; height: 20px; }
+.mgr__row img { width: 36px; height: 36px; object-fit: cover; }

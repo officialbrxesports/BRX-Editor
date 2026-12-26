@@ -74,13 +74,17 @@ export function drawMotionBlur(
   fps: number,
   max: number,
   paint: PaintAt,
+  outside: (time: number) => string = () => '',
 ): boolean {
   const now = evaluateLayer(layer, time);
   if (!now.motionBlur.enabled || now.motionBlur.amount <= 0) return false;
   const times = sampleTimes(layer, time, fps, max);
   const states = times.map((t) => evaluateLayer(layer, t));
   const still = JSON.stringify(now.transform);
-  if (states.every((s) => JSON.stringify(s.transform) === still)) return false;
+  const around = outside(time);
+  if (states.every((s) => JSON.stringify(s.transform) === still) && times.every((t) => outside(t) === around)) {
+    return false;
+  }
   const b = buffersFor(ctx.canvas.width, ctx.canvas.height);
   if (!b) return false;
 

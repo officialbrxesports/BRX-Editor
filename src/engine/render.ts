@@ -1,3 +1,5 @@
+import { linkMatrix } from './matrix';
+import { MAX_DEPTH, childrenOf, depthOf } from './tree';
 import { drawMotionBlur } from './motionBlur';
 import { useFrames } from './videoFrames';
 import { drawWithBeatFx, hasBeatFx } from './beatRender';
@@ -41,13 +43,19 @@ interface Bounds {
 const MAX_MIRROR_TILES = 2500;
 
 /** Part of the layer's local space that is visible in the project canvas. */
-function visibleBounds(layer: Layer, rect: Rect, width: number, height: number): Bounds {
+function visibleBounds(
+  layer: Layer,
+  rect: Rect,
+  width: number,
+  height: number,
+  inverse: DOMMatrix,
+): Bounds {
   const corners = [
     { x: 0, y: 0 },
     { x: width, y: 0 },
     { x: width, y: height },
     { x: 0, y: height },
-  ].map((p) => canvasToLocal(layer, rect, width, height, p));
+  ].map((p) => canvasToLocal(layer, rect, width, height, inverse.transformPoint(p)));
   return {
     minX: Math.min(...corners.map((c) => c.x)),
     maxX: Math.max(...corners.map((c) => c.x)),
@@ -137,6 +145,18 @@ function drawBorder(
   }
 }
 
+/** The group's children drawn in order on their own canvas. */
+function groupSource(group: Layer, options: RenderOptions, layers: readonly Layer[]): LayerSource | null {
+  if (depthOf(layers, group.id) > MAX_DEPTH) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(options.width * options.scale));
+  canvas.height = Math.max(1, Math.round(options.height * options.scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  paintList(ctx, childrenOf(layers, group.id), options, layers);
+  return { source: canvas, sourceWidth: canvas.width, sourceHeight: canvas.height };
+}
+
 /** The current picture of the layer used as a text's texture. */
 function textureOf(layer: Layer, options: RenderOptions, layers: readonly Layer[]): LayerSource | null {
   const text = textOf(layer);
@@ -174,6 +194,8 @@ function paintLayer(
     options.fps ?? 30,
     options.maxSamples ?? 128,
     (target, state, time) => renderLayer(target, layer, { ...options, time, noSync: true }, all, state),
+    // A moving link parent blurs the child too.
+    (t) => linkMatrix(layer, all, t, options.width, options.height).toString(),
   );
   if (!blurred) renderLayer(ctx, layer, { ...options, noSync: true }, all);
 }
@@ -190,7 +212,7 @@ function renderLayer(
   const layer = evaluated ?? evaluateLayer(source, options.time);
   if (!options.noSync) syncFrame(layer, options.time);
   const rect = layerRect(layer, width, height);
-  const src = layerSource(layer);
+  const src = layer.kind === 'group' ? groupSource(layer, options, layers) : layerSource(layer);
   if (rect === null || (src === null && layer.kind !== 'text')) return;
 
   const tf = layer.transform;
@@ -198,11 +220,13 @@ function renderLayer(
 
   const pos = layerPosition(layer, width, height);
   const pivot = pivotLocal(layer, rect);
-  const bounds = visibleBounds(layer, rect, width, height);
+  const link = linkMatrix(layer, layers, options.time, width, height);
+  const bounds = visibleBounds(layer, rect, width, height, link.inverse());
 
   ctx.save();
   ctx.globalAlpha = Math.min(1, Math.max(0, tf.opacity));
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.transform(link.a, link.b, link.c, link.d, link.e, link.f);
   ctx.translate(pos.x, pos.y);
   ctx.rotate(layerAngle(layer));
   ctx.scale(tf.scale.x, tf.scale.y);
@@ -223,6 +247,16 @@ export function paintLayers(
 ): void {
   ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = true;
+  // Children are drawn by their group.
+  paintList(ctx, list.filter((l) => !l.parentId), options, all);
+}
+
+function paintList(
+  ctx: CanvasRenderingContext2D,
+  list: readonly Layer[],
+  options: RenderOptions,
+  all: readonly Layer[],
+): void {
   for (const layer of list) {
     if (!layer.visible || !activeAt(layer, options.time)) continue;
     const now = evaluateLayer(layer, options.time);
@@ -248,8 +282,7 @@ export function clearFrame(ctx: CanvasRenderingContext2D): void {
  * a caching strategy of the preview (see previewRender.ts).
  * Motion Blur averages sub-frame samples of the layer's own transform (motionBlur.ts); a video
  * uses its current frame for all of them.
- * TODO(next recording): Text 3D, Group and Adjustment layers and Link To (parenting) are not
- * rendered yet.
+ * TODO(next recording): Text 3D and Adjustment layers are not rendered yet.
  */
 export function renderProject(
   ctx: CanvasRenderingContext2D,

@@ -1,3 +1,6 @@
+import '../../store/hierarchy';
+import { useHierarchy } from '../../store/levelStore';
+import { LayerManager } from './LayerManager';
 import './editor.css';
 import './layers.css';
 import './media.css';
@@ -46,6 +49,7 @@ export function EditorScreen() {
   const curveRow = useInspectorUi((s) => s.curveRow);
   const textPage = useInspectorUi((s) => s.textPage);
   usePlaybackSound();
+  const manager = useHierarchy((s) => s.manager);
   const topRef = useRef<HTMLDivElement>(null);
 
   usePlayback();
@@ -131,6 +135,7 @@ export function EditorScreen() {
       {sizeField !== null ? <SizeDialog field={sizeField} /> : null}
       <ValueDialog />
       <TextDialog />
+      {manager ? <LayerManager /> : null}
       {textPage && !isColorKey(textPage.page) ? (
         <TextPageHost layerId={textPage.layerId} page={textPage.page as PageKey | 'fontCustom'} />
       ) : null}

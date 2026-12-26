@@ -1,3 +1,4 @@
+import { HierarchyMenu } from './HierarchyMenu';
 import { useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { editLayer } from '../../store/layerEdit';
@@ -24,6 +25,7 @@ export function LayerBar() {
   const toggleLayerVisible = useEditorStore((s) => s.toggleLayerVisible);
   const openLayerMenu = useEditorStore((s) => s.openLayerMenu);
   const [renaming, setRenaming] = useState(false);
+  const [hierarchy, setHierarchy] = useState(false);
   const grabOffset = useRef(0);
 
   const drag = useDragHandlers(
@@ -43,14 +45,16 @@ export function LayerBar() {
     <div className="layerbar" {...drag}>
       {layer === null ? (
         <>
-          <HierarchyIcon className="layerbar__icon" />
+          <button type="button" className="lbtn" aria-label="Hierarchy" onClick={() => setHierarchy(true)}>
+            <HierarchyIcon />
+          </button>
           <span className="layerbar__title">
             {APP_VERSION_NUMBER} - {projectName}
           </span>
         </>
       ) : (
         <div className="layerbar__tools">
-          <button type="button" className="lbtn" aria-label="Hierarchy" onClick={noop}>
+          <button type="button" className="lbtn" aria-label="Hierarchy" onClick={() => setHierarchy(true)}>
             <HierarchyIcon />
           </button>
           <button
@@ -86,6 +90,7 @@ export function LayerBar() {
           onClose={() => setRenaming(false)}
         />
       ) : null}
+      {hierarchy ? <HierarchyMenu onClose={() => setHierarchy(false)} /> : null}
       <UndoRedo className="layerbar__ur" />
     </div>
   );

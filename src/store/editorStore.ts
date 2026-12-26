@@ -1,3 +1,5 @@
+import { withDescendants } from '../engine/tree';
+import { useHierarchy } from './levelStore';
 import { create } from 'zustand';
 import { History } from '../engine/history';
 import type { Command } from '../engine/history';
@@ -159,7 +161,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     splitSelected: () => {
       const { project, selectedId } = get();
       const original = project.layers.find((l) => l.id === selectedId);
-      if (!original) return;
+      if (!original || original.kind === 'group') return;
       const parts = splitLayer(original, useTimeStore.getState().time, createLayerId());
       if (!parts) return;
       const [first, second] = parts;
@@ -258,6 +260,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         media: spec.media ?? null,
       });
       layer.start = useTimeStore.getState().time;
+      layer.parentId = useHierarchy.getState().level;
       const previous = get().selectedId;
       runCommand(
         'Add Layer',
@@ -281,6 +284,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         set({ warning: { width: media.width, height: media.height } });
       }
       layer.start = useTimeStore.getState().time;
+      layer.parentId = useHierarchy.getState().level;
       // Assumption: the first imported media sets the project to a Custom ratio at the
       // media's own size (screenshots 05, 12). Later media leave the project unchanged.
       const firstMedia = media.width > 0 && !p.layers.some((l) => (l.media?.width ?? 0) > 0);
@@ -318,22 +322,21 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     deleteSelectedLayer: () => {
       const { project, selectedId } = get();
-      if (selectedId === null) return null;
-      const index = project.layers.findIndex((l) => l.id === selectedId);
-      if (index < 0) return null;
-      const layer = project.layers[index];
+      const layer = project.layers.find((l) => l.id === selectedId);
+      if (!layer) return null;
+      const before = project.layers;
+      const gone = withDescendants(before, [layer.id]);
+      const after = before
+        .filter((l) => !gone.has(l.id))
+        .map((l) => (l.linkTo !== null && gone.has(l.linkTo) ? { ...l, linkTo: null } : l));
       runCommand(
         'Delete Layer',
         () => {
-          updateLayers((layers) => layers.filter((l) => l.id !== layer.id));
+          updateLayers(() => after);
           set({ selectedId: null });
         },
         () => {
-          updateLayers((layers) => {
-            const next = [...layers];
-            next.splice(index, 0, layer);
-            return next;
-          });
+          updateLayers(() => before);
           set({ selectedId: layer.id });
         },
       );
@@ -348,19 +351,24 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const original = project.layers[index];
       // Assumption: the copy keeps the same name and sits right after the original.
       const copy: Layer = { ...original, id: createLayerId() };
+      const inside = withDescendants(project.layers, [original.id]);
+      const ids = new Map([...inside].map((id) => [id, id === original.id ? copy.id : createLayerId()]));
+      const children = project.layers
+        .filter((l) => l.id !== original.id && inside.has(l.id))
+        .map((l) => ({ ...l, id: ids.get(l.id) ?? l.id, parentId: ids.get(l.parentId ?? '') ?? null }));
       runCommand(
         'Duplicate Layer',
         () => {
           updateLayers((layers) => {
             const next = [...layers];
             const at = next.findIndex((l) => l.id === original.id);
-            next.splice(at < 0 ? next.length : at + 1, 0, copy);
+            next.splice(at < 0 ? next.length : at + 1, 0, ...children, copy);
             return next;
           });
           set({ selectedId: copy.id });
         },
         () => {
-          updateLayers((layers) => layers.filter((l) => l.id !== copy.id));
+          updateLayers((layers) => layers.filter((l) => ![...ids.values()].includes(l.id)));
           set({ selectedId: original.id });
         },
       );

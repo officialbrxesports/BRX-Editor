@@ -19,7 +19,13 @@ export function startMix(layers: readonly Layer[], from: number, out: AudioNode)
     const buffer = layer.media?.audio;
     const begin = Math.max(from, layer.start);
     const end = layer.start + layer.duration;
-    if (!buffer || !layer.visible || begin >= end) continue;
+    let hidden = !layer.visible;
+    for (let p = layer.parentId, n = 0; p && n < 9; n += 1) {
+      const group = layers.find((l) => l.id === p);
+      hidden ||= group?.visible === false;
+      p = group?.parentId;
+    }
+    if (!buffer || hidden || begin >= end) continue;
 
     const source = ctx.createBufferSource();
     source.buffer = buffer;

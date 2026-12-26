@@ -24,6 +24,8 @@ export function layerRect(layer: Layer, canvasW: number, canvasH: number): Rect 
     const height = layer.media.height * fit;
     return { x: (canvasW - width) / 2, y: (canvasH - height) / 2, width, height };
   }
+  // A group is the picture of its children, as large as the canvas.
+  if (layer.kind === 'group') return { x: 0, y: 0, width: canvasW, height: canvasH };
   if (layer.kind === 'text') {
     return textBox(layer, canvasW, canvasH);
   }

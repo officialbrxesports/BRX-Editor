@@ -84,9 +84,10 @@ export function getPickerConfig(id: PickerId): PickerConfig {
         titleKey: 'linkTo',
         options: [
           { id: NONE_ID, label: t('linkNone') },
-          ...store.project.layers.map((layer) => ({
+          // Layers that already follow the selected one would make a cycle.
+          ...store.project.layers.filter((layer) => !follows(layer.id, store.selectedId)).map((layer) => ({
             id: layer.id,
-            label: layer.id === store.selectedId ? t('linkSelf') : layer.name,
+            label: layer.name,
             thumb: { url: layer.media?.url ?? null, fillId: layer.fillId },
           })),
         ],
@@ -114,4 +115,16 @@ export function getPickerConfig(id: PickerId): PickerConfig {
         },
       };
   }
+}
+
+/** Whether `id` is `target` or is linked to it, directly or indirectly. */
+function follows(id: string, target: string | null): boolean {
+  const { layers } = useEditorStore.getState().project;
+  const seen = new Set<string>();
+  for (let next: string | null = id; next !== null && !seen.has(next); ) {
+    if (next === target) return true;
+    seen.add(next);
+    next = layers.find((l) => l.id === next)?.linkTo ?? null;
+  }
+  return false;
 }

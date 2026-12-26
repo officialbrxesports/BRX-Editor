@@ -1,3 +1,5 @@
+import { shift } from '../../engine/tree';
+import { commitLayers, enterLevel, setLayers } from '../../store/hierarchy';
 import { Waveform } from './Waveform';
 import { layerLabel } from '../../engine/textProps';
 import { rowKeyframeTimes } from '../../engine/animation';
@@ -7,23 +9,19 @@ import type { PointerEvent } from 'react';
 import { dragClip } from '../../engine/clips';
 import type { ClipDrag } from '../../engine/clips';
 import type { Layer } from '../../engine/layers';
-import { recordCommand, useEditorStore } from '../../store/editorStore';
+import { useEditorStore } from '../../store/editorStore';
 import { useTimeStore } from '../../store/timeStore';
 import { LayerTypeIcon } from './layerIcons';
 import { clipColor, timeToPercent } from './timelineMap';
 
 interface Gesture {
   x: number;
+  y: number;
+  layers: Layer[];
   secondsPerPx: number;
   mode: ClipDrag;
   before: Layer;
   after: Layer;
-}
-
-function replace(next: Layer): void {
-  useEditorStore.setState((s) => ({
-    project: { ...s.project, layers: s.project.layers.map((l) => (l.id === next.id ? next : l)) },
-  }));
 }
 
 export function ClipBar({ layer, span }: { layer: Layer; span: number }) {
@@ -42,24 +40,31 @@ export function ClipBar({ layer, span }: { layer: Layer; span: number }) {
     useEditorStore.getState().selectLayer(layer.id);
     // The scale is frozen for the whole drag, even while the project duration changes.
     const secondsPerPx = span / track.clientWidth;
-    gesture.current = { x: e.clientX, secondsPerPx, mode, before: layer, after: layer };
+    if (layer.kind === 'group' && mode !== 'move') return;
+    const layers = useEditorStore.getState().project.layers;
+    gesture.current = { y: e.clientY, layers, x: e.clientX, secondsPerPx, mode, before: layer, after: layer };
   };
 
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const g = gesture.current;
     if (!g) return;
     const { fps } = useEditorStore.getState().project;
-    g.after = dragClip(g.before, g.mode, (e.clientX - g.x) * g.secondsPerPx, fps);
-    replace(g.after);
+    // A group's time comes from its children, so it only moves up and down.
+    if (g.before.kind !== 'group') {
+      g.after = dragClip(g.before, g.mode, (e.clientX - g.x) * g.secondsPerPx, fps);
+    }
+    // A whole lane up or down changes the layer order (lanes show the top layer first).
+    const rows = g.mode === 'move' ? Math.trunc((e.clientY - g.y) / 34) : 0;
+    setLayers(shift(g.layers.map((l) => (l.id === g.after.id ? g.after : l)), g.after.id, -rows));
   };
 
   const up = () => {
     const g = gesture.current;
     gesture.current = null;
     if (!g) return;
-    const { before, after } = g;
-    if (before.start === after.start && before.duration === after.duration) return;
-    recordCommand('Clip Timing', () => replace(after), () => replace(before));
+    const now = useEditorStore.getState().project.layers;
+    const same = now.length === g.layers.length && now.every((l, i) => l === g.layers[i]);
+    if (!same) commitLayers('Clip', g.layers, now);
   };
 
   return (
@@ -75,6 +80,7 @@ export function ClipBar({ layer, span }: { layer: Layer; span: number }) {
       onPointerUp={up}
       onPointerCancel={up}
       onClick={(e) => e.stopPropagation()}
+      onDoubleClick={() => layer.kind === 'group' && enterLevel(layer.id)}
     >
       {selected ? <span className="clip__handle clip__handle--l" data-edge="left">◂▸</span> : null}
       {rowKeyframeTimes(layer, LAYER_FIELDS).map((k) => (
