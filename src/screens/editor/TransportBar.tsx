@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { HelpOverlay } from './HelpOverlay';
 import { beatTimes } from '../../engine/beatEffects';
 import { bookmarkAt, toggleBookmark } from '../../store/bookmarkActions';
 import { formatTimecode } from '../../engine/timecode';
@@ -22,14 +24,11 @@ import { ZoomSlider } from './ZoomSlider';
 
 const EPSILON = 1e-6;
 
-function noop(): void {
-  // TODO(next recording): bookmark and help are not defined by the recordings yet.
-}
-
 export function TransportBar() {
   const pop = useNavStore((s) => s.pop);
   const fps = useEditorStore((s) => s.project.fps);
   const time = useTimeStore((s) => s.time);
+  const [help, setHelp] = useState(false);
   const playing = useTimeStore((s) => s.playing);
   const bookmarks = useEditorStore((s) => s.project.bookmarks);
   const marked = bookmarkAt(bookmarks ?? [], time, fps) !== undefined;
@@ -140,10 +139,14 @@ export function TransportBar() {
         >
           <BookmarkIcon />
         </button>
-        <button type="button" className="tbtn tbtn--help" aria-label="Help" onClick={noop}>
+        <button type="button" className={help ? 'tbtn tbtn--help is-on' : 'tbtn tbtn--help'}
+          aria-label="Help"
+          onClick={() => setHelp(!help)}
+        >
           <HelpIcon />
         </button>
       </div>
+      {help ? <HelpOverlay onClose={() => setHelp(false)} /> : null}
     </div>
   );
 }

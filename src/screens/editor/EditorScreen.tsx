@@ -1,3 +1,4 @@
+import { useSettingsStore } from '../../store/settingsStore';
 import '../../store/hierarchy';
 import { useHierarchy } from '../../store/levelStore';
 import { LayerManager } from './LayerManager';
@@ -50,6 +51,9 @@ export function EditorScreen() {
   const textPage = useInspectorUi((s) => s.textPage);
   usePlaybackSound();
   const manager = useHierarchy((s) => s.manager);
+  const left = useSettingsStore((s) => s.landscapeLayout === 'left');
+  // Time displays re-render when the Timecode setting changes.
+  useSettingsStore((s) => s.timecode);
   const topRef = useRef<HTMLDivElement>(null);
 
   usePlayback();
@@ -97,7 +101,7 @@ export function EditorScreen() {
   });
 
   return (
-    <div className="editor">
+    <div className={left ? 'editor editor--left' : 'editor'}>
       <div className="editor__top" ref={topRef}>
         {textPage && isColorKey(textPage.page) ? (
           <ColorPanel key={textPage.page} layerId={textPage.layerId} colorKey={textPage.page as ColorKey} />
@@ -117,12 +121,13 @@ export function EditorScreen() {
         </div>
 
         <ResizeHandle
-          left={`${inspectorFrac * 100}%`}
+          left={`${(left ? 1 - inspectorFrac : inspectorFrac) * 100}%`}
           onStart={() => undefined}
           onMove={(e) => {
             const rect = topRef.current?.getBoundingClientRect();
             if (!rect || rect.width <= 0) return;
-            setInspectorFrac((e.clientX - rect.left) / rect.width);
+            const x = left ? rect.right - e.clientX : e.clientX - rect.left;
+            setInspectorFrac(x / rect.width);
           }}
         />
       </div>

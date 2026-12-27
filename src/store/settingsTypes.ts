@@ -44,6 +44,8 @@ export interface SettingsData {
   landscapeLayout: LayoutId;
   theme: ThemeId;
   language: LanguageSetting;
+  snap: boolean;
+  timecode: 'time' | 'frames';
 }
 
 export const DEFAULT_SETTINGS: SettingsData = {
@@ -54,6 +56,8 @@ export const DEFAULT_SETTINGS: SettingsData = {
   landscapeLayout: 'right',
   theme: DEFAULT_THEME,
   language: 'system',
+  snap: true,
+  timecode: 'time',
 };
 
 export function pickSettings(s: SettingsData): SettingsData {
@@ -65,6 +69,8 @@ export function pickSettings(s: SettingsData): SettingsData {
     landscapeLayout: s.landscapeLayout,
     theme: s.theme,
     language: s.language,
+    snap: s.snap,
+    timecode: s.timecode,
   };
 }
 
@@ -88,6 +94,8 @@ function bool(value: unknown, fallback: boolean): boolean {
 export function parseSettings(raw: unknown): SettingsData | null {
   if (!isRecord(raw)) return null;
   return {
+    snap: bool(raw.snap, DEFAULT_SETTINGS.snap),
+    timecode: pick(raw.timecode, ['time', 'frames'] as const, DEFAULT_SETTINGS.timecode),
     lockOrientation: bool(raw.lockOrientation, DEFAULT_SETTINGS.lockOrientation),
     showTouches: bool(raw.showTouches, DEFAULT_SETTINGS.showTouches),
     uiSize: pick(raw.uiSize, UI_SIZE_IDS, DEFAULT_SETTINGS.uiSize),

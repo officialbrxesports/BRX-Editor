@@ -1,4 +1,5 @@
-import { withDescendants } from '../engine/tree';
+import { useTimelineUi } from './timelineUiStore';
+import { childrenOf, withDescendants } from '../engine/tree';
 import { useHierarchy } from './levelStore';
 import { create } from 'zustand';
 import { History } from '../engine/history';
@@ -325,7 +326,11 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const layer = project.layers.find((l) => l.id === selectedId);
       if (!layer) return null;
       const before = project.layers;
-      const gone = withDescendants(before, [layer.id]);
+      // "Select All Layers" makes Delete apply to the whole level.
+      const ids = useTimelineUi.getState().selectAll
+        ? childrenOf(before, layer.parentId ?? null).map((l) => l.id)
+        : [layer.id];
+      const gone = withDescendants(before, ids);
       const after = before
         .filter((l) => !gone.has(l.id))
         .map((l) => (l.linkTo !== null && gone.has(l.linkTo) ? { ...l, linkTo: null } : l));
@@ -349,6 +354,22 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const index = project.layers.findIndex((l) => l.id === selectedId);
       if (index < 0) return;
       const original = project.layers[index];
+      if (useTimelineUi.getState().selectAll) {
+        const level = original.parentId ?? null;
+        const tops = childrenOf(project.layers, level).map((l) => l.id);
+        const inside = withDescendants(project.layers, tops);
+        const ids = new Map([...inside].map((id) => [id, createLayerId()]));
+        const copies = project.layers
+          .filter((l) => inside.has(l.id))
+          .map((l) => ({ ...l, id: ids.get(l.id) ?? l.id, parentId: ids.get(l.parentId ?? '') ?? l.parentId }));
+        const after = [...project.layers, ...copies];
+        runCommand(
+          'Duplicate Layers',
+          () => updateLayers(() => after),
+          () => updateLayers(() => project.layers),
+        );
+        return;
+      }
       // Assumption: the copy keeps the same name and sits right after the original.
       const copy: Layer = { ...original, id: createLayerId() };
       const inside = withDescendants(project.layers, [original.id]);
@@ -424,4 +445,9 @@ export function recordCommand(label: string, apply: () => void, revert: () => vo
 useEditorStore.subscribe(({ project }) => {
   const duration = computeDuration(project.layers);
   if (duration !== project.duration) useEditorStore.setState({ project: { ...project, duration } });
+});
+
+// Choosing a single layer ends "Select All".
+useEditorStore.subscribe((s, previous) => {
+  if (s.selectedId !== previous.selectedId) useTimelineUi.setState({ selectAll: false });
 });

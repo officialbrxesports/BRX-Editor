@@ -1,3 +1,5 @@
+import { useTimelineUi } from '../../store/timelineUiStore';
+import { TimelineMenu } from './TimelineMenus';
 import { childrenOf } from '../../engine/tree';
 import { useHierarchy } from '../../store/levelStore';
 import type { Layer } from '../../engine/layers';
@@ -30,12 +32,14 @@ export function TimelinePanel() {
   const split = useEditorStore((s) => s.splitSelected);
   const { time, zoom, viewStart, playing } = useTimeStore();
   const span = duration / zoom;
+  const [menu, setMenu] = useState<'time' | 'more' | null>(null);
+  const collapsed = useTimelineUi((s) => s.collapsed);
   const level = useHierarchy((s) => s.level);
   const [stretching, setStretching] = useState(false);
   const [editing, setEditing] = useState<ClipTimeKey | null>(null);
 
   return (
-    <div className="tl">
+    <div className={collapsed ? 'tl tl--collapsed' : 'tl'}>
       <div className="tl__bar">
         {selected ? (
           <span className="tl__info">
@@ -65,14 +69,15 @@ export function TimelinePanel() {
           </span>
         )}
         {/* TODO(next recording): clock and "..." actions. */}
-        <button type="button" className="tl__btn"><ClockIcon /></button>
+        <button type="button" className="tl__btn" aria-label="Time" onClick={() => setMenu('time')}><ClockIcon /></button>
         {selected ? <button type="button" className="tl__btn" onClick={split}><ScissorsIcon /></button> : null}
         {selected?.media?.duration ? (
           <button type="button" className="tl__btn" aria-label={t('clipStretch')} onClick={() => applyStretch(selected, 100)}>
             ⊢⊣
           </button>
         ) : null}
-        <button type="button" className="tl__btn"><MoreIcon /></button>
+        <button type="button" className="tl__btn" aria-label="More" onClick={() => setMenu('more')}><MoreIcon /></button>
+        {menu ? <TimelineMenu kind={menu} onClose={() => setMenu(null)} /> : null}
       </div>
       {selected && editing ? (
         <ClipTimeDialog layer={selected} field={editing} onClose={() => setEditing(null)} />

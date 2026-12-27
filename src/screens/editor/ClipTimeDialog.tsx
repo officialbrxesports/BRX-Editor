@@ -23,7 +23,9 @@ export function ClipTimeDialog({ layer, field, onClose }: Props) {
   });
 
   const submit = () => {
-    const m = /^(\d+):(\d+):(\d+):(\d+)$/.exec(text.trim());
+    const full = /^(\d+):(\d+):(\d+):(\d+)$/.exec(text.trim());
+    // A plain number is a frame count.
+    const m = /^\d+$/.test(text.trim()) ? ['', '0', '0', '0', text.trim()] : full;
     if (m) {
       const seconds = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / fps;
       const value = field === 'duration' ? Math.max(1 / fps, seconds) : seconds;

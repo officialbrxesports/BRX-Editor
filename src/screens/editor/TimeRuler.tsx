@@ -1,3 +1,5 @@
+import { snapOffset, snapPoints } from '../../engine/snap';
+import { useSettingsStore } from '../../store/settingsStore';
 import { beatTimes } from '../../engine/beatEffects';
 import { rowKeyframeTimes } from '../../engine/animation';
 import { LAYER_FIELDS } from '../../engine/layerFields';
@@ -59,7 +61,15 @@ export function TimeRuler() {
     if (rect.width <= 0) return;
     const f = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     pause();
-    seek(snapToFrame(viewStart + f * span, fps), duration);
+    const raw = viewStart + f * span;
+    if (!useSettingsStore.getState().snap) {
+      seek(raw, duration);
+      return;
+    }
+    const points = snapPoints(useEditorStore.getState().project, null);
+    const width = e.currentTarget.getBoundingClientRect().width || 1;
+    const stick = snapOffset([raw], points, (8 * span) / width);
+    seek(stick !== 0 ? raw + stick : snapToFrame(raw, fps), duration);
   };
   const drag = useDragHandlers(scrub, scrub);
 

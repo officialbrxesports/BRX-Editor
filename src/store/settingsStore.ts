@@ -1,3 +1,4 @@
+import { setFrameDisplay } from '../engine/timecode';
 import { create } from 'zustand';
 import type { ThemeId } from '../theme/themes';
 import { loadSettings } from './settingsStorage';
@@ -19,6 +20,8 @@ interface SettingsState extends SettingsData {
   setTheme: (value: ThemeId) => void;
   setLanguageSetting: (value: LanguageSetting) => void;
   replaceSettings: (data: SettingsData) => void;
+  setSnap: (value: boolean) => void;
+  setTimecode: (value: 'time' | 'frames') => void;
   resetSettings: () => void;
 }
 
@@ -31,6 +34,12 @@ export const useSettingsStore = create<SettingsState>()((set) => ({
   setLandscapeLayout: (landscapeLayout) => set({ landscapeLayout }),
   setTheme: (theme) => set({ theme }),
   setLanguageSetting: (language) => set({ language }),
+  setSnap: (snap) => set({ snap }),
+  setTimecode: (timecode) => set({ timecode }),
   replaceSettings: (data) => set({ ...data }),
   resetSettings: () => set({ ...DEFAULT_SETTINGS }),
 }));
+
+// Every time display follows the Timecode setting.
+setFrameDisplay(useSettingsStore.getState().timecode === 'frames');
+useSettingsStore.subscribe((s) => setFrameDisplay(s.timecode === 'frames'));

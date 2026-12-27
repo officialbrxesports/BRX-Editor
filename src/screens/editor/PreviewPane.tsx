@@ -1,3 +1,4 @@
+import { usePreviewZoom } from './usePreviewZoom';
 import { useFrames } from '../../engine/videoFrames';
 import './preview.css';
 import { useEffect, useRef, useState } from 'react';
@@ -45,7 +46,8 @@ export function PreviewPane() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const size = useElementSize(containerRef);
 
-  const view = fitView(size.width, size.height, width / height);
+  const zoom = usePreviewZoom(containerRef);
+  const view = zoom.apply(fitView(size.width, size.height, width / height));
   const quality = Math.min(previewResolution / 100, MAX_CANVAS_SIDE / Math.max(width, height));
   const canvasW = Math.max(1, Math.round(width * quality));
   const canvasH = Math.max(1, Math.round(height * quality));
@@ -71,6 +73,7 @@ export function PreviewPane() {
     <div
       ref={containerRef}
       className="preview"
+      {...zoom.handlers}
       style={{ flexBasis: `min(${barFrac * 100}%, calc(100% - 1.57em))` }}
     >
       {layers.length > 0 ? (
@@ -90,10 +93,16 @@ export function PreviewPane() {
               view={view}
             />
           ) : null}
-          {/* TODO(next recording): what the zoom button does is not shown in the recordings. */}
-          <button type="button" className="pzoom" aria-label="Zoom">
+          {/* TODO(next recording): the zoom tool is our own judgement. */}
+          <button
+            type="button"
+            className={zoom.active ? 'pzoom is-on' : 'pzoom'}
+            aria-label="Zoom"
+            onClick={zoom.toggle}
+          >
             <ZoomPlusIcon />
           </button>
+          <span className="pzoom__label">{zoom.label}</span>
         </>
       ) : (
         <div className="preview__empty">

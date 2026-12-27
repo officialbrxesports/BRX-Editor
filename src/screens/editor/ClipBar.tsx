@@ -1,3 +1,6 @@
+import { snapOffset, snapPoints } from '../../engine/snap';
+import { useSettingsStore } from '../../store/settingsStore';
+import { useTimelineUi } from '../../store/timelineUiStore';
 import { shift } from '../../engine/tree';
 import { commitLayers, enterLevel, setLayers } from '../../store/hierarchy';
 import { Waveform } from './Waveform';
@@ -26,7 +29,9 @@ interface Gesture {
 
 export function ClipBar({ layer, span }: { layer: Layer; span: number }) {
   const viewStart = useTimeStore((s) => s.viewStart);
-  const selected = useEditorStore((s) => s.selectedId === layer.id);
+  const single = useEditorStore((s) => s.selectedId === layer.id);
+  const all = useTimelineUi((s) => s.selectAll);
+  const selected = single || all;
   const gesture = useRef<Gesture | null>(null);
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
@@ -51,7 +56,18 @@ export function ClipBar({ layer, span }: { layer: Layer; span: number }) {
     const { fps } = useEditorStore.getState().project;
     // A group's time comes from its children, so it only moves up and down.
     if (g.before.kind !== 'group') {
-      g.after = dragClip(g.before, g.mode, (e.clientX - g.x) * g.secondsPerPx, fps);
+      const snap = useSettingsStore.getState().snap;
+      // With Snap off the step is far below a frame.
+      const grid = snap ? fps : fps * 1000;
+      let delta = (e.clientX - g.x) * g.secondsPerPx;
+      if (snap) {
+        const moved = dragClip(g.before, g.mode, delta, fps);
+        const end = moved.start + moved.duration;
+        const edges = g.mode === 'left' ? [moved.start] : g.mode === 'right' ? [end] : [moved.start, end];
+        const points = snapPoints(useEditorStore.getState().project, g.before.id);
+        delta += snapOffset(edges, points, 8 * g.secondsPerPx);
+      }
+      g.after = dragClip(g.before, g.mode, delta, grid);
     }
     // A whole lane up or down changes the layer order (lanes show the top layer first).
     const rows = g.mode === 'move' ? Math.trunc((e.clientY - g.y) / 34) : 0;
