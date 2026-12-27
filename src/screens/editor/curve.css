@@ -133,3 +133,6 @@
 .help--page { background: var(--row); color: var(--text); overflow-y: auto; }
 .help--page header { display: flex; align-items: center; gap: 12px; padding: 8px; background: var(--header); }
 .help--page header button { border: 0; background: none; color: inherit; font-size: 1.6em; }
+.snew { flex: none; width: 100%; border: 0; padding: 10px; background: #f85048; color: #fff; font: inherit; }
+.slink { border: 0; background: none; opacity: 0.35; }
+.slink.is-on { opacity: 1; }

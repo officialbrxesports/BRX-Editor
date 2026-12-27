@@ -174,6 +174,13 @@ export function LayerTypeIcon({ kind, className }: LayerTypeIconProps) {
       return <TextIcon className={className} />;
     case 'group':
       return <FolderIcon className={className} />;
+    case 'shape':
+      return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="9" cy="9" r="6" />
+          <path d="M11 11h10v10H11z" />
+        </svg>
+      );
     case 'adjustment':
       return <AdjustIcon className={className} />;
     case 'image':

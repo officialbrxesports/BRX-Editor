@@ -1,3 +1,4 @@
+import type { Adjust, Shape } from './shapes';
 import type { Beat } from './beats';
 import type { BeatField } from './beatFields';
 import type { AvProps } from './avProps';
@@ -8,7 +9,7 @@ import { createId } from './ids';
 import type { Animation } from './layerFields';
 import type { MediaInfo } from './media';
 
-export const LAYER_KINDS = ['group', 'text', 'text3d', 'adjustment', 'fill', 'image', 'video', 'audio'] as const;
+export const LAYER_KINDS = ['group', 'text', 'text3d', 'adjustment', 'fill', 'image', 'video', 'audio', 'shape'] as const;
 export type LayerKind = (typeof LAYER_KINDS)[number];
 
 export const FILL_IDS = [
@@ -67,6 +68,8 @@ export interface Layer {
   duration: number;
   /** 1 = 100% (used by Video later). */
   stretch: number;
+  shapes?: Partial<Shape>[];
+  adjust?: Partial<Adjust>;
   /** Id of the Group layer this one lives in. */
   parentId?: string | null;
   /** The person gave the layer its own name. */

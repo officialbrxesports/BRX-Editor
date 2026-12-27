@@ -4,7 +4,7 @@ import { t } from '../../i18n';
 import type { Layer } from '../../engine/layers';
 import { fontLabel, textOf } from '../../engine/textProps';
 import { useInspectorUi } from '../../store/inspectorUiStore';
-import type { ColorKey } from './ColorPanel';
+import type { TextColorKey } from './ColorPanel';
 import { DragValue } from './DragValue';
 import { ChevronDownIcon } from './editorIcons';
 import { ChevronRightIcon } from './layerIcons';
@@ -50,7 +50,7 @@ export function TextInspector({ layer }: { layer: Layer }) {
       <DragValue layerId={layer.id} field={field} rowKey={field} />
     </PropRow>
   );
-  const color = (key: ColorKey, label: string) => (
+  const color = (key: TextColorKey, label: string) => (
     <PropRow rowKey="textStatic" label={label}>
       <button type="button" className="cbar" aria-label={label} style={{ background: props[key] }} onClick={() => open(key)} />
     </PropRow>

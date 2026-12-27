@@ -3,20 +3,20 @@ import { alphaOf, withAlpha } from '../../engine/color';
 import { HueRing } from './HueRing';
 import { t } from '../../i18n';
 import { hexToHsb, hexToRgb, hsbToHex, rgbToHex } from '../../engine/color';
-import { textOf } from '../../engine/textProps';
 import { useBackHandler } from '../../platform/useBackHandler';
 import { useEditorStore } from '../../store/editorStore';
 import { useInspectorUi } from '../../store/inspectorUiStore';
-import { previewTextProps, setTextProps } from '../../store/textActions';
+import { commitColor, colorOf, paintColor } from '../../store/colorActions';
 
-export type ColorKey = 'color' | 'gradStart' | 'gradEnd' | 'olColor' | 'glColor' | 'shColor' | 'bvSpecColor';
+export type TextColorKey = 'color' | 'gradStart' | 'gradEnd' | 'olColor' | 'glColor' | 'shColor' | 'bvSpecColor';
+export type ColorKey = TextColorKey | `shapecolor:${number}:${'fill' | 'innerFill'}`;
 
 export const isColorKey = (page: string): boolean => /color|^grad(Start|End)/i.test(page);
 
 export function ColorPanel({ layerId, colorKey }: { layerId: string; colorKey: ColorKey }) {
   const frac = useEditorStore((s) => s.inspectorFrac);
   const layer = useEditorStore((s) => s.project.layers.find((l) => l.id === layerId));
-  const initial = useRef(layer ? textOf(layer)[colorKey] : '#ffffff');
+  const initial = useRef(layer ? colorOf(layer, colorKey) : '#ffffff');
   const [hex, setHex] = useState(initial.current);
   // HSB is kept separately so that hue survives black and grey.
   const [hsb, setHsb] = useState(() => hexToHsb(initial.current));
@@ -28,12 +28,12 @@ export function ColorPanel({ layerId, colorKey }: { layerId: string; colorKey: C
   const apply = (color: string, a = alpha) => {
     const next = withAlpha(color, a);
     setHex(next);
-    previewTextProps(layerId, { [colorKey]: next });
+    paintColor(layerId, colorKey, next);
   };
   const close = () => {
     // One undo step for the whole visit.
-    previewTextProps(layerId, { [colorKey]: initial.current });
-    if (hex !== initial.current) setTextProps(layerId, { [colorKey]: hex });
+    paintColor(layerId, colorKey, initial.current);
+    if (hex !== initial.current) commitColor(layerId, colorKey, hex);
     useInspectorUi.getState().setTextPage(null);
   };
   useBackHandler(() => {

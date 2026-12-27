@@ -8,7 +8,7 @@ import type { EffectKey, StyleField } from '../../engine/textStyle';
 import { STYLE_NUMBERS } from '../../engine/textStyle';
 import { useInspectorUi } from '../../store/inspectorUiStore';
 import { setTextProps } from '../../store/textActions';
-import type { ColorKey } from './ColorPanel';
+import type { TextColorKey } from './ColorPanel';
 import { DragValue } from './DragValue';
 import { ChevronDownIcon } from './editorIcons';
 import { ChevronRightIcon } from './layerIcons';
@@ -17,7 +17,7 @@ import { textPage } from './textPages';
 
 const openEffects = new Set<EffectKey>();
 
-type Row = StyleField | ColorKey | 'bvType' | 'bvLight';
+type Row = StyleField | TextColorKey | 'bvType' | 'bvLight';
 
 const EFFECTS: readonly { key: EffectKey; title: TKey; rows: readonly Row[] }[] = [
   { key: 'olOn', title: 'fxOutline', rows: ['olColor', 'olWidth', 'olSoft'] },

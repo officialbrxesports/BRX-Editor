@@ -1,3 +1,12 @@
+import {
+  ADJUST_FIELDS,
+  SHAPE_FIELDS,
+  adjustOf,
+  isAdjustField,
+  parseShapeField,
+  patchShape,
+  shapeOf,
+} from './shapes';
 import { BEAT_FIELDS, isBeatField } from './beatFields';
 import { avOf } from './avProps';
 import { STYLE_FIELDS, isStyleField } from './textStyle';
@@ -7,6 +16,8 @@ import type { Layer } from './layers';
 
 /** Every number the Inspector lets the user drag (and animate). */
 export const LAYER_FIELDS = [
+  ...SHAPE_FIELDS,
+  ...ADJUST_FIELDS,
   ...BEAT_FIELDS,
   'volume',
   'leftVolume',
@@ -56,6 +67,9 @@ export type Animation = Partial<Record<LayerField, Keyframe[]>>;
 export function readField(layer: Layer, field: LayerField): number {
   const tf = layer.transform;
   const mb = layer.motionBlur;
+  const shape = parseShapeField(field);
+  if (shape) return shapeOf(layer, shape.index)[shape.key];
+  if (isAdjustField(field)) return adjustOf(layer)[field];
   if (isBeatField(field)) return layer.beatFx?.[field] ?? 0;
   if (isStyleField(field)) return textOf(layer)[field];
   if (field === 'volume' || field === 'leftVolume' || field === 'rightVolume') return avOf(layer)[field];
@@ -100,6 +114,8 @@ export function readField(layer: Layer, field: LayerField): number {
       return mb.stay;
     case 'mbSamples':
       return mb.samples;
+    default:
+      return 0;
   }
 }
 
@@ -108,6 +124,9 @@ export function writeRaw(layer: Layer, field: LayerField, value: number): Partia
   if (field === 'volume' || field === 'leftVolume' || field === 'rightVolume') {
     return { av: { ...layer.av, [field]: value } };
   }
+  const shape = parseShapeField(field);
+  if (shape) return patchShape(layer, shape.index, { [shape.key]: value });
+  if (isAdjustField(field)) return { adjust: { ...layer.adjust, [field]: value } };
   if (isBeatField(field)) return { beatFx: { ...layer.beatFx, [field]: value } };
   if (isStyleField(field)) return { textProps: { ...layer.textProps, [field]: value } };
   const tf = layer.transform;
@@ -147,5 +166,7 @@ export function writeRaw(layer: Layer, field: LayerField, value: number): Partia
       return { motionBlur: { ...mb, stay: value } };
     case 'mbSamples':
       return { motionBlur: { ...mb, samples: value } };
+    default:
+      return {};
   }
 }

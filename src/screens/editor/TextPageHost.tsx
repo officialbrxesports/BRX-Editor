@@ -1,3 +1,4 @@
+import { ShapePageHost } from './shapePages';
 import type { BeatEffect } from '../../engine/beatEffects';
 import { useBeats } from '../../store/beatStore';
 import { useBackHandler } from '../../platform/useBackHandler';
@@ -8,7 +9,7 @@ import { PickerPage } from './PickerPage';
 import { textPage } from './textPages';
 import type { PageKey } from './textPages';
 
-export function TextPageHost({ layerId, page }: { layerId: string; page: PageKey | 'fontCustom' }) {
+function TextOnlyPages({ layerId, page }: { layerId: string; page: PageKey | 'fontCustom' }) {
   const open = (next: string | null) =>
     useInspectorUi.getState().setTextPage(next === null ? null : { layerId, page: next });
   const fontSub = page === 'fontEnglish' || page === 'fontChinese' || page === 'fontCustom';
@@ -40,4 +41,9 @@ export function TextPageHost({ layerId, page }: { layerId: string; page: PageKey
       }}
     />
   );
+}
+
+export function TextPageHost({ layerId, page }: { layerId: string; page: string }) {
+  if (page.startsWith('shape')) return <ShapePageHost layerId={layerId} page={page} />;
+  return <TextOnlyPages layerId={layerId} page={page as PageKey | 'fontCustom'} />;
 }

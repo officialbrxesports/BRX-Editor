@@ -1,3 +1,5 @@
+import { AdjustInspector } from './AdjustInspector';
+import { ShapeInspector } from './ShapeInspector';
 import { t } from '../../i18n';
 import type { TKey } from '../../i18n';
 import { GearIcon, PlusIcon } from '../../components/icons';
@@ -54,6 +56,22 @@ export function LayerInspector({ layer }: LayerInspectorProps) {
     );
   }
 
+  if (layer.kind === 'shape') {
+    return (
+      <>
+        <ShapeInspector layer={layer} />
+        <TransformSection layer={layer} />
+      </>
+    );
+  }
+  if (layer.kind === 'adjustment') {
+    return (
+      <>
+        <TransformSection layer={layer} />
+        <AdjustInspector layer={layer} />
+      </>
+    );
+  }
   if (layer.kind === 'group') return <TransformSection layer={layer} />;
 
   if (layer.kind === 'video' || layer.kind === 'audio') {

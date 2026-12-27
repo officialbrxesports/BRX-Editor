@@ -1,3 +1,11 @@
+import {
+  ADJUST_FIELDS,
+  ADJUST_NUMBERS,
+  MAX_SHAPES,
+  SHAPE_NUMBERS,
+  patchShape,
+} from './shapes';
+import type { ShapeField, ShapeNumber } from './shapes';
 import { STYLE_FIELDS, STYLE_NUMBERS } from './textStyle';
 import type { LayerField } from './layerFields';
 import { defaultMotionBlur, defaultTransform } from './layers';
@@ -11,6 +19,23 @@ export interface RowDef {
 }
 
 // TODO(next recording): keyframes for Link To, Border, Enable and Direction are not defined.
+const SHAPE_ROWS: readonly [string, readonly ShapeNumber[]][] = [
+  ['center', ['cx', 'cy']],
+  ['size', ['w', 'h']],
+  ['rot', ['turns', 'deg']],
+  ['arc', ['arcStart', 'arcEnd']],
+  ['cut', ['cutW', 'cutH']],
+  ['blur', ['blur']],
+  ['corner', ['corner']],
+  ['sides', ['sides']],
+  ['points', ['points']],
+  ['inner', ['inner']],
+  ['thick', ['thick']],
+  ['amount', ['amount']],
+  ['freq', ['freq']],
+  ['phase', ['phase']],
+];
+
 export const ROW_DEFS: Record<string, RowDef> = {
   position: {
     fields: ['posX', 'posY'],
@@ -63,6 +88,24 @@ export const ROW_DEFS: Record<string, RowDef> = {
   beatGhost: { fields: ['beatGhost'], reset: (l) => ({ beatFx: { ...l.beatFx, beatGhost: 0 } }) },
   beatRgb: { fields: ['beatRgb'], reset: (l) => ({ beatFx: { ...l.beatFx, beatRgb: 0 } }) },
   beatGlitch: { fields: ['beatGlitch'], reset: (l) => ({ beatFx: { ...l.beatFx, beatGlitch: 0 } }) },
+  ...Object.fromEntries(
+    Array.from({ length: MAX_SHAPES }, (_, i) =>
+      SHAPE_ROWS.map(([row, keys]): [string, RowDef] => [
+        `s${i}_${row}`,
+        {
+          fields: keys.map((k) => `s${i}_${k}` as ShapeField),
+          reset: (l) =>
+            patchShape(l, i, Object.fromEntries(keys.map((k) => [k, SHAPE_NUMBERS[k][0]]))),
+        },
+      ]),
+    ).flat(),
+  ),
+  ...Object.fromEntries(
+    ADJUST_FIELDS.map((f): [string, RowDef] => [
+      f,
+      { fields: [f], reset: (l) => ({ adjust: { ...l.adjust, [f]: ADJUST_NUMBERS[f][0] } }) },
+    ]),
+  ),
   textStatic: { fields: [], reset: () => ({}) },
   linkTo: { fields: [], reset: () => ({ linkTo: null }) },
   border: { fields: [], reset: () => ({ border: 'clamp' }) },

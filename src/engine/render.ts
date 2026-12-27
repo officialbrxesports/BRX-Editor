@@ -1,3 +1,6 @@
+import { applyAdjustment } from './adjustRender';
+import { shapeCanvas } from './shapeRender';
+import { adjustOf } from './shapes';
 import { linkMatrix } from './matrix';
 import { MAX_DEPTH, childrenOf, depthOf } from './tree';
 import { drawMotionBlur } from './motionBlur';
@@ -145,6 +148,11 @@ function drawBorder(
   }
 }
 
+function shapeSource(layer: Layer, rect: Rect, scale: number): LayerSource {
+  const canvas = shapeCanvas(layer, rect, scale);
+  return { source: canvas, sourceWidth: canvas.width, sourceHeight: canvas.height };
+}
+
 /** The group's children drawn in order on their own canvas. */
 function groupSource(group: Layer, options: RenderOptions, layers: readonly Layer[]): LayerSource | null {
   if (depthOf(layers, group.id) > MAX_DEPTH) return null;
@@ -212,7 +220,12 @@ function renderLayer(
   const layer = evaluated ?? evaluateLayer(source, options.time);
   if (!options.noSync) syncFrame(layer, options.time);
   const rect = layerRect(layer, width, height);
-  const src = layer.kind === 'group' ? groupSource(layer, options, layers) : layerSource(layer);
+  const src =
+    layer.kind === 'group'
+      ? groupSource(layer, options, layers)
+      : layer.kind === 'shape' && rect !== null
+        ? shapeSource(layer, rect, scale)
+        : layerSource(layer);
   if (rect === null || (src === null && layer.kind !== 'text')) return;
 
   const tf = layer.transform;
@@ -257,15 +270,50 @@ function paintList(
   options: RenderOptions,
   all: readonly Layer[],
 ): void {
-  for (const layer of list) {
-    if (!layer.visible || !activeAt(layer, options.time)) continue;
-    const now = evaluateLayer(layer, options.time);
-    if (!hasBeatFx(now)) paintLayer(ctx, layer, options, all);
-    else {
-      drawWithBeatFx(ctx, now, options.time, (target, dt) =>
-        paintLayer(target, layer, { ...options, time: options.time + dt, noSync: dt !== 0 }, all),
-      );
+  const active = (l: Layer) => l.visible && activeAt(l, options.time);
+  const adjustments = list.filter((l) => l.kind === 'adjustment' && active(l));
+  list.forEach((layer, index) => {
+    if (!active(layer)) return;
+    if (layer.kind === 'adjustment') {
+      if (adjustOf(layer).applyTo === 'all') applyAdjustment(ctx, layer, options.time);
+      return;
     }
+    // Adjustments aimed at just this layer work on it alone, before it joins the picture.
+    const own = adjustments.filter((a) => {
+      const to = adjustOf(a).applyTo;
+      return to === 'below' ? list[list.indexOf(a) - 1]?.id === layer.id : to === layer.id && list.indexOf(a) > index;
+    });
+    if (own.length === 0) {
+      paintOne(ctx, layer, options, all);
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = ctx.canvas.width;
+    canvas.height = ctx.canvas.height;
+    const alone = canvas.getContext('2d');
+    if (!alone) return;
+    paintOne(alone, layer, options, all);
+    for (const a of own) applyAdjustment(alone, a, options.time);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(canvas, 0, 0);
+    ctx.restore();
+  });
+}
+
+function paintOne(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  options: RenderOptions,
+  all: readonly Layer[],
+): void {
+  const now = evaluateLayer(layer, options.time);
+  if (!hasBeatFx(now)) paintLayer(ctx, layer, options, all);
+  else {
+    drawWithBeatFx(ctx, now, options.time, (target, dt) =>
+      paintLayer(target, layer, { ...options, time: options.time + dt, noSync: dt !== 0 }, all),
+    );
   }
 }
 
@@ -282,7 +330,7 @@ export function clearFrame(ctx: CanvasRenderingContext2D): void {
  * a caching strategy of the preview (see previewRender.ts).
  * Motion Blur averages sub-frame samples of the layer's own transform (motionBlur.ts); a video
  * uses its current frame for all of them.
- * TODO(next recording): Text 3D and Adjustment layers are not rendered yet.
+ * TODO(next recording): Text 3D layers are not rendered yet.
  */
 export function renderProject(
   ctx: CanvasRenderingContext2D,

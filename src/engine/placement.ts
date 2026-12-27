@@ -1,3 +1,4 @@
+import { shapeRect } from './shapeRender';
 import type { Layer, Vec2 } from './layers';
 import { textBox } from './textLayout';
 
@@ -26,6 +27,7 @@ export function layerRect(layer: Layer, canvasW: number, canvasH: number): Rect 
   }
   // A group is the picture of its children, as large as the canvas.
   if (layer.kind === 'group') return { x: 0, y: 0, width: canvasW, height: canvasH };
+  if (layer.kind === 'shape') return shapeRect(layer, canvasW, canvasH);
   if (layer.kind === 'text') {
     return textBox(layer, canvasW, canvasH);
   }

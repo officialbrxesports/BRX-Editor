@@ -7,6 +7,7 @@ import { useEditorStore } from '../../store/editorStore';
 import type { NewLayerPage } from '../../store/editorStore';
 import { FillPage } from './FillPage';
 import { ChevronRightIcon } from './layerIcons';
+import { ShapePage } from './ShapePage';
 import { MediaPage } from './MediaPage';
 
 interface MenuEntry {
@@ -71,8 +72,10 @@ export function NewLayerPanel({ page }: NewLayerPanelProps) {
     body = <MediaPage />;
   } else if (page === 'fill') {
     body = <FillPage />;
+  } else if (page === 'shape') {
+    body = <ShapePage />;
   } else {
-    // TODO(next recording): Shape, 3D and Import sub-menus were not recorded.
+    // TODO(next recording): 3D and Import sub-menus were not recorded.
     body = <div className="newlayer__empty" />;
   }
 

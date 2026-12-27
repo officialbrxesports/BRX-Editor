@@ -1,3 +1,5 @@
+import { ADJUST_FIELDS, ADJUST_NUMBERS, SHAPE_FIELDS, SHAPE_NUMBERS } from '../../engine/shapes';
+import type { AdjustField, ShapeField, ShapeNumber } from '../../engine/shapes';
 import { STYLE_FIELDS, STYLE_NUMBERS } from '../../engine/textStyle';
 import type { StyleField } from '../../engine/textStyle';
 import { t } from '../../i18n';
@@ -41,6 +43,15 @@ export const FIELD_SPECS: Record<LayerField, FieldSpec> = {
   beatGhost: { labelKey: 'beatGhost', axis: '', history: 'Beat Effect', step: 0.005, decimals: 2, min: 0, max: 1 },
   beatRgb: { labelKey: 'beatRgb', axis: '', history: 'Beat Effect', step: 0.005, decimals: 2, min: 0, max: 1 },
   beatGlitch: { labelKey: 'beatGlitch', axis: '', history: 'Beat Effect', step: 0.005, decimals: 2, min: 0, max: 1 },
+  ...(Object.fromEntries(
+    [
+      ...SHAPE_FIELDS.map((f) => [f, SHAPE_NUMBERS[f.slice(3) as ShapeNumber]] as const),
+      ...ADJUST_FIELDS.map((f) => [f, ADJUST_NUMBERS[f]] as const),
+    ].map(([f, [, step, decimals, min, max, labelKey]]) => [
+      f,
+      { labelKey, axis: '', history: 'Shape', step, decimals, min, max },
+    ]),
+  ) as Record<ShapeField | AdjustField, FieldSpec>),
   posX: { labelKey: 'propPosition', axis: 'X', history: 'Position', step: 0.004, decimals: 2, min: -100, max: 100 },
   posY: { labelKey: 'propPosition', axis: 'Y', history: 'Position', step: 0.004, decimals: 2, min: -100, max: 100 },
   scaleX: { labelKey: 'propScale', axis: 'X', history: 'Scale', step: 0.004, decimals: 2, min: -100, max: 100 },
