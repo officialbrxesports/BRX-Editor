@@ -33,6 +33,9 @@ export interface Project {
   duration: number;
   /** Project seconds. */
   bookmarks?: number[];
+  copyright?: Copyright;
+  /** Label shown in the Home list. */
+  tag?: string;
   layers: Layer[];
 }
 
@@ -68,4 +71,9 @@ export function createProject(): Project {
     duration: 10,
     layers: [],
   };
+}
+
+export interface Copyright {
+  author: string;
+  info: string;
 }

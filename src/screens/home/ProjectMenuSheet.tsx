@@ -19,7 +19,6 @@ interface ProjectMenuSheetProps {
 
 export function ProjectMenuSheet({ id }: ProjectMenuSheetProps) {
   const closeSheet = useHomeStore((s) => s.closeSheet);
-  const removeMany = useLibraryStore((s) => s.removeMany);
   const duplicate = useLibraryStore((s) => s.duplicate);
   const startRename = useLibraryStore((s) => s.startRename);
 
@@ -29,7 +28,7 @@ export function ProjectMenuSheet({ id }: ProjectMenuSheetProps) {
         icon={<CopyrightIcon />}
         label={t('addCopyright')}
         onClick={() => {
-          // TODO(next recording): copyright dialog.
+          useLibraryStore.setState({ copyrightId: id });
           closeSheet();
         }}
       />
@@ -53,7 +52,7 @@ export function ProjectMenuSheet({ id }: ProjectMenuSheetProps) {
         icon={<ReplaceIcon />}
         label={t('replaceAssets')}
         onClick={() => {
-          // TODO(next recording): replace assets.
+          useLibraryStore.setState({ assetsId: id });
           closeSheet();
         }}
       />
@@ -61,8 +60,7 @@ export function ProjectMenuSheet({ id }: ProjectMenuSheetProps) {
         icon={<TrashIcon />}
         label={t('delete')}
         onClick={() => {
-          // TODO(next recording): confirm dialog is not shown in the references.
-          removeMany('projects', [id]);
+          useLibraryStore.setState({ deleting: { tab: 'projects', ids: [id] } });
           closeSheet();
         }}
       />

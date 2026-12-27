@@ -1,3 +1,5 @@
+import { loadFonts } from '../textLayout';
+import { prepareFrames } from '../videoFrames';
 import { createId } from '../ids';
 import { renderProject } from '../render';
 import type { Project } from '../project';
@@ -24,6 +26,8 @@ async function makeThumbnail(project: Project): Promise<Blob | null> {
   canvas.height = Math.max(1, Math.round(project.height * scale));
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
+  await loadFonts();
+  await prepareFrames(project.layers, 0);
   renderProject(ctx, project.layers, {
     width: project.width,
     height: project.height,
@@ -82,6 +86,8 @@ export async function listProjects(): Promise<ProjectSummary[]> {
     modified: r.modified,
     sizeBytes: r.sizeBytes,
     thumbnail: r.thumbnail,
+    author: r.data.copyright?.author,
+    tag: r.data.tag,
   }));
 }
 
@@ -196,4 +202,21 @@ export async function importProjectZip(file: File): Promise<string> {
     await putProject({ ...record, thumbnail: await makeThumbnail(project) }, []);
   }
   return newId;
+}
+
+/** Changes project fields from Home, without opening the editor. */
+export async function updateProjectData(
+  id: string,
+  patch: Partial<Pick<SerializedProject, 'copyright' | 'tag'>>,
+): Promise<void> {
+  const record = await getProject(id);
+  if (!record) return;
+  await putProject({ ...record, data: { ...record.data, ...patch } }, []);
+  savedJson.delete(id);
+}
+
+export async function refreshThumbnail(id: string): Promise<void> {
+  const project = await loadProject(id);
+  const record = await getProject(id);
+  if (project && record) await putProject({ ...record, thumbnail: await makeThumbnail(project) }, []);
 }

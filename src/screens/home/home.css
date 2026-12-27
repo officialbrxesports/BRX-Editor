@@ -382,4 +382,19 @@
 .row__dots {
   width: 1.1em;
   height: 1.1em;
-}
+}.ptag { align-self: flex-start; display: inline-block; padding: 1px 6px; margin-left: 4px; border-radius: 3px; background: var(--accent); color: #fff; font-size: 11px; }
+.pauthor { align-self: flex-start; margin-left: auto; border: 1px solid currentColor; padding: 1px 6px; font-size: 11px; }
+.pmark { position: absolute; top: 4px; right: 6px; color: #fff; text-shadow: 0 0 3px #000; }
+.card__thumb { position: relative; }
+.line-top { z-index: 50; }
+.crd .dialog__title { display: flex; justify-content: space-between; }
+.crd button { border: 0; background: none; color: var(--accent); font: inherit; }
+.crd__row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; color: var(--text); }
+.crd .crd__ok { width: 100%; background: #2e9e4f; color: #fff; padding: 10px; }
+.assets { position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: var(--row); color: var(--text); }
+.assets header { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--header); }
+.assets h2 { margin: 0; font-size: 1.1em; }
+.assets button { border: 0; background: none; color: inherit; font: inherit; }
+.assets > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border-bottom: 1px solid #555; text-align: left; }
+.assets img, .assets i { width: 48px; height: 48px; object-fit: cover; display: grid; place-items: center; font-style: normal; }
+.assets span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

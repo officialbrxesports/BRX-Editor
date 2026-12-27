@@ -10,6 +10,7 @@ import { SortBar } from './SortBar';
 import { ProjectGrid } from './ProjectGrid';
 import { ImportSheet } from './ImportSheet';
 import { ProjectMenuSheet } from './ProjectMenuSheet';
+import { HomeDialogs } from './HomeDialogs';
 import { RenameDialog } from './RenameDialog';
 
 export function HomeScreen() {
@@ -48,6 +49,7 @@ export function HomeScreen() {
       {sheet?.kind === 'import' ? <ImportSheet /> : null}
       {sheet?.kind === 'more' ? <ProjectMenuSheet id={sheet.id} /> : null}
       <RenameDialog />
+      <HomeDialogs />
     </div>
   );
 }

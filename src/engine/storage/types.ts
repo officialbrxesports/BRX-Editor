@@ -34,6 +34,8 @@ export interface StoredProject {
 }
 
 export interface ProjectSummary {
+  author?: string;
+  tag?: string;
   id: string;
   name: string;
   modified: number;

@@ -19,7 +19,6 @@ export function SortBar() {
   const toggleSort = useHomeStore((s) => s.toggleSort);
   const startManage = useHomeStore((s) => s.startManage);
   const cancelManage = useHomeStore((s) => s.cancelManage);
-  const removeMany = useLibraryStore((s) => s.removeMany);
 
   const hasSelection = selected.length > 0;
 
@@ -33,7 +32,7 @@ export function SortBar() {
             className="sortbar__btn sortbar__tool"
             disabled={!hasSelection}
             onClick={() => {
-              // TODO(next recording): "Tag" action is not shown in the references.
+              useLibraryStore.setState({ tagging: selected });
             }}
           >
             <PencilIcon className="sortbar__icon" />
@@ -44,9 +43,7 @@ export function SortBar() {
             className="sortbar__btn sortbar__tool"
             disabled={!hasSelection}
             onClick={() => {
-              // TODO(next recording): the confirm dialog is not shown in the references.
-              removeMany(tab, selected);
-              cancelManage();
+              useLibraryStore.setState({ deleting: { tab, ids: selected } });
             }}
           >
             <TrashIcon className="sortbar__icon" />

@@ -53,7 +53,9 @@ export function ProjectRow({ item }: ProjectRowProps) {
         </div>
         <div className="row__meta">{formatDate(item.modified)}</div>
         <div className="row__meta">{formatSize(item.sizeMb)}</div>
+        {item.tag ? <span className="ptag">{item.tag}</span> : null}
       </div>
+      {item.author ? <span className="pauthor">Ⓒ {item.author}</span> : null}
       {manage ? (
         <SelectMark on={isSelected} inline />
       ) : isMini ? null : (

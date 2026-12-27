@@ -1,6 +1,8 @@
 export interface ProjectItem {
   id: string;
   name: string;
+  author?: string;
+  tag?: string;
   /** CSS `background` value for the thumbnail (a gradient or a picture). */
   thumb: string;
   /** Last modified time (ms since epoch). */

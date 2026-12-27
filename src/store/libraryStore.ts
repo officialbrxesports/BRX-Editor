@@ -23,6 +23,13 @@ interface LibraryState {
   projects: ProjectItem[];
   templates: ProjectItem[];
   renaming: Renaming | null;
+  /** Items waiting for the delete confirmation. */
+  deleting: { tab: HomeTab; ids: readonly string[] } | null;
+  /** Projects waiting for a tag. */
+  tagging: readonly string[] | null;
+  /** Project whose copyright dialog or assets page is open. */
+  copyrightId: string | null;
+  assetsId: string | null;
 
   /** Reads the saved projects from storage. */
   refresh: () => Promise<void>;
@@ -37,6 +44,10 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
   projects: [],
   templates: [...INITIAL_TEMPLATES],
   renaming: null,
+  deleting: null,
+  tagging: null,
+  copyrightId: null,
+  assetsId: null,
 
   refresh: async () => {
     try {
@@ -49,7 +60,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => ({
           urls.push(url);
           thumb = `url("${url}") center / cover no-repeat`;
         }
-        return { id: s.id, name: s.name, thumb, modified: s.modified, sizeMb: s.sizeBytes / 1048576 };
+        return { author: s.author, tag: s.tag, id: s.id, name: s.name, thumb, modified: s.modified, sizeMb: s.sizeBytes / 1048576 };
       });
       const old = thumbUrls;
       thumbUrls = urls;

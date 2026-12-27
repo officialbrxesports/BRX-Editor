@@ -36,6 +36,8 @@ export function serializeProject(project: Project): { data: SerializedProject; m
     previewRenderMode: project.previewRenderMode,
     duration: project.duration,
     bookmarks: project.bookmarks,
+    copyright: project.copyright,
+    tag: project.tag,
     layers,
   };
   return { data, media: [...media.values()] };
@@ -89,6 +91,8 @@ export async function deserializeProject(
     previewRenderMode: data.previewRenderMode,
     duration: computeDuration(layers),
     bookmarks: data.bookmarks ?? [],
+    copyright: data.copyright,
+    tag: data.tag,
     layers,
   };
 }

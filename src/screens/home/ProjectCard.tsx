@@ -35,9 +35,11 @@ export function ProjectCard({ item }: ProjectCardProps) {
     <button type="button" className="card" onClick={onClick} {...press.handlers}>
       <div className="card__thumb" style={{ background: item.thumb }}>
         {manage ? <SelectMark on={isSelected} /> : null}
+        {item.author ? <span className="pmark">Ⓒ</span> : null}
       </div>
       <div className="card__label">
         <span>{item.name}</span>
+        {item.tag ? <span className="ptag">{item.tag}</span> : null}
       </div>
     </button>
   );
