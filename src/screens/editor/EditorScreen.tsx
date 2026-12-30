@@ -1,42 +1,43 @@
-import { useSettingsStore } from '../../store/settingsStore';
-import '../../store/hierarchy';
-import { useHierarchy } from '../../store/levelStore';
-import { LayerManager } from './LayerManager';
-import './editor.css';
-import './layers.css';
-import './media.css';
-import './inspector.css';
-import './timeline.css';
-import { useEffect, useRef } from 'react';
-import { useBackHandler } from '../../platform/useBackHandler';
-import { useEditorStore } from '../../store/editorStore';
-import { useInspectorUi } from '../../store/inspectorUiStore';
-import { useTimeStore } from '../../store/timeStore';
-import { ExpressionPanel } from './ExpressionPanel';
-import { CurvePanel } from './CurvePanel';
-import { InspectorPanel } from './InspectorPanel';
-import { LayerBar } from './LayerBar';
-import { LayerMenu } from './LayerMenu';
-import { LayerStrip } from './LayerStrip';
-import { NewLayerPanel } from './NewLayerPanel';
-import { ActivePicker } from './PickerPage';
-import { PreviewPane } from './PreviewPane';
-import { ResizeHandle } from './ResizeHandle';
-import { SizeDialog } from './SizeDialog';
-import { TimelinePanel } from './TimelinePanel';
-import './timelineLanes.css';
-import { TimeRuler } from './TimeRuler';
-import { Toast } from './Toast';
-import { TransportBar } from './TransportBar';
-import { usePlayback } from './usePlayback';
-import { ColorPanel, isColorKey } from './ColorPanel';
-import type { ColorKey } from './ColorPanel';
-import { TextPageHost } from './TextPageHost';
-import type { PageKey } from './textPages';
-import { usePlaybackSound } from './usePlaybackSound';
-import { TextDialog } from './TextDialog';
-import { ValueDialog } from './ValueDialog';
-import { WarningDialog } from './WarningDialog';
+import { ParentBar } from "./ParentBar";
+import { useSettingsStore } from "../../store/settingsStore";
+import "../../store/hierarchy";
+import { useHierarchy } from "../../store/levelStore";
+import { LayerManager } from "./LayerManager";
+import "./editor.css";
+import "./layers.css";
+import "./media.css";
+import "./inspector.css";
+import "./timeline.css";
+import { useEffect, useRef } from "react";
+import { useBackHandler } from "../../platform/useBackHandler";
+import { useEditorStore } from "../../store/editorStore";
+import { useInspectorUi } from "../../store/inspectorUiStore";
+import { useTimeStore } from "../../store/timeStore";
+import { ExpressionPanel } from "./ExpressionPanel";
+import { CurvePanel } from "./CurvePanel";
+import { InspectorPanel } from "./InspectorPanel";
+import { LayerBar } from "./LayerBar";
+import { LayerMenu } from "./LayerMenu";
+import { LayerStrip } from "./LayerStrip";
+import { NewLayerPanel } from "./NewLayerPanel";
+import { ActivePicker } from "./PickerPage";
+import { PreviewPane } from "./PreviewPane";
+import { ResizeHandle } from "./ResizeHandle";
+import { SizeDialog } from "./SizeDialog";
+import { TimelinePanel } from "./TimelinePanel";
+import "./timelineLanes.css";
+import { TimeRuler } from "./TimeRuler";
+import { Toast } from "./Toast";
+import { TransportBar } from "./TransportBar";
+import { usePlayback } from "./usePlayback";
+import { ColorPanel, isColorKey } from "./ColorPanel";
+import type { ColorKey } from "./ColorPanel";
+import { TextPageHost } from "./TextPageHost";
+import type { PageKey } from "./textPages";
+import { usePlaybackSound } from "./usePlaybackSound";
+import { TextDialog } from "./TextDialog";
+import { ValueDialog } from "./ValueDialog";
+import { WarningDialog } from "./WarningDialog";
 
 export function EditorScreen() {
   const inspectorFrac = useEditorStore((s) => s.inspectorFrac);
@@ -51,7 +52,7 @@ export function EditorScreen() {
   const textPage = useInspectorUi((s) => s.textPage);
   usePlaybackSound();
   const manager = useHierarchy((s) => s.manager);
-  const left = useSettingsStore((s) => s.landscapeLayout === 'left');
+  const left = useSettingsStore((s) => s.landscapeLayout === "left");
   // Time displays re-render when the Timecode setting changes.
   useSettingsStore((s) => s.timecode);
   const topRef = useRef<HTMLDivElement>(null);
@@ -101,10 +102,14 @@ export function EditorScreen() {
   });
 
   return (
-    <div className={left ? 'editor editor--left' : 'editor'}>
+    <div className={left ? "editor editor--left" : "editor"}>
       <div className="editor__top" ref={topRef}>
         {textPage && isColorKey(textPage.page) ? (
-          <ColorPanel key={textPage.page} layerId={textPage.layerId} colorKey={textPage.page as ColorKey} />
+          <ColorPanel
+            key={textPage.page}
+            layerId={textPage.layerId}
+            colorKey={textPage.page as ColorKey}
+          />
         ) : curveRow === null ? (
           <InspectorPanel />
         ) : curveRow.expr ? (
@@ -117,7 +122,9 @@ export function EditorScreen() {
           <PreviewPane />
           <LayerBar />
           <LayerStrip />
-          <div className="editor__lanes">{timelineOpen ? <TimelinePanel /> : null}</div>
+          <div className="editor__lanes">
+            {timelineOpen ? <TimelinePanel /> : null}
+          </div>
         </div>
 
         <ResizeHandle
@@ -140,9 +147,13 @@ export function EditorScreen() {
       {sizeField !== null ? <SizeDialog field={sizeField} /> : null}
       <ValueDialog />
       <TextDialog />
+      <ParentBar />
       {manager ? <LayerManager /> : null}
       {textPage && !isColorKey(textPage.page) ? (
-        <TextPageHost layerId={textPage.layerId} page={textPage.page as PageKey | 'fontCustom'} />
+        <TextPageHost
+          layerId={textPage.layerId}
+          page={textPage.page as PageKey | "fontCustom"}
+        />
       ) : null}
       <LayerMenu />
       <Toast />

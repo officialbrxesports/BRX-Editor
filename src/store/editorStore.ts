@@ -1,30 +1,50 @@
-import { useTimelineUi } from './timelineUiStore';
-import { childrenOf, withDescendants } from '../engine/tree';
-import { useHierarchy } from './levelStore';
-import { create } from 'zustand';
-import { History } from '../engine/history';
-import type { Command } from '../engine/history';
-import { computeDuration, splitLayer } from '../engine/clips';
-import { createLayer, createLayerId } from '../engine/layers';
-import type { FillId, Layer, LayerKind } from '../engine/layers';
-import { fitToLimits, isFourKClass } from '../engine/media';
-import type { MediaInfo } from '../engine/media';
-import { MAX_SIZE, MIN_SIZE, createProject, resolutionForRatio } from '../engine/project';
-import type { PreviewRenderMode, Project, RatioId, Resolution } from '../engine/project';
-import { useInspectorUi } from './inspectorUiStore';
-import { useTimeStore } from './timeStore';
+import { useTimelineUi } from "./timelineUiStore";
+import { childrenOf, withDescendants } from "../engine/tree";
+import { useHierarchy } from "./levelStore";
+import { create } from "zustand";
+import { History } from "../engine/history";
+import type { Command } from "../engine/history";
+import { computeDuration, splitLayer } from "../engine/clips";
+import { createLayer, createLayerId } from "../engine/layers";
+import type { FillId, Layer, LayerKind } from "../engine/layers";
+import { fitToLimits, isFourKClass } from "../engine/media";
+import type { MediaInfo } from "../engine/media";
+import {
+  MAX_SIZE,
+  MIN_SIZE,
+  createProject,
+  resolutionForRatio,
+} from "../engine/project";
+import type {
+  PreviewRenderMode,
+  Project,
+  RatioId,
+  Resolution,
+} from "../engine/project";
+import { useInspectorUi } from "./inspectorUiStore";
+import { useTimeStore } from "./timeStore";
 
 export type PickerId =
-  | 'ratio'
-  | 'fps'
-  | 'previewResolution'
-  | 'previewRenderMode'
-  | 'linkTo'
-  | 'border'
-  | 'direction';
-export type SizeField = 'width' | 'height';
-export type NewLayerPage = 'root' | 'media' | 'shape' | 'fill' | 'threeD' | 'import';
-export type FillTab = 'pattern' | 'procedural' | 'audioVisualization' | 'lensFlare';
+  | "ratio"
+  | "fps"
+  | "previewResolution"
+  | "previewRenderMode"
+  | "linkTo"
+  | "border"
+  | "direction";
+export type SizeField = "width" | "height";
+export type NewLayerPage =
+  | "root"
+  | "media"
+  | "shape"
+  | "fill"
+  | "threeD"
+  | "import";
+export type FillTab =
+  | "pattern"
+  | "procedural"
+  | "audioVisualization"
+  | "lensFlare";
 
 export interface NewLayerSpec {
   kind: LayerKind;
@@ -122,14 +142,22 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     set({ canUndo: history.canUndo, canRedo: history.canRedo });
   };
 
-  const runCommand = (label: string, apply: () => void, revert: () => void): void => {
+  const runCommand = (
+    label: string,
+    apply: () => void,
+    revert: () => void,
+  ): void => {
     const command: Command = { label, apply, revert };
     history.execute(command);
     syncFlags();
   };
 
   /** Records one undoable change of project fields. */
-  const commit = (label: string, before: Partial<Project>, after: Partial<Project>): void => {
+  const commit = (
+    label: string,
+    before: Partial<Project>,
+    after: Partial<Project>,
+  ): void => {
     if (isSame(before, after)) return;
     runCommand(
       label,
@@ -139,7 +167,9 @@ export const useEditorStore = create<EditorState>()((set, get) => {
   };
 
   const updateLayers = (update: (layers: Layer[]) => Layer[]): void => {
-    set((s) => ({ project: { ...s.project, layers: update(s.project.layers) } }));
+    set((s) => ({
+      project: { ...s.project, layers: update(s.project.layers) },
+    }));
   };
 
   return {
@@ -153,7 +183,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     sizeField: null,
     selectedId: null,
     newLayerPage: null,
-    fillTab: 'pattern',
+    fillTab: "pattern",
     layerMenu: null,
     warning: null,
     timelineOpen: false,
@@ -162,16 +192,30 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     splitSelected: () => {
       const { project, selectedId } = get();
       const original = project.layers.find((l) => l.id === selectedId);
-      if (!original || original.kind === 'group') return;
-      const parts = splitLayer(original, useTimeStore.getState().time, createLayerId());
+      if (!original || original.kind === "group") return;
+      const parts = splitLayer(
+        original,
+        useTimeStore.getState().time,
+        createLayerId(),
+      );
       if (!parts) return;
       const [first, second] = parts;
       const before = project.layers;
-      const after = before.flatMap((l) => (l.id === original.id ? [first, second] : [l]));
+      const after = before.flatMap((l) =>
+        l.id === original.id ? [first, second] : [l],
+      );
       runCommand(
-        'Split Layer',
-        () => set((s) => ({ project: { ...s.project, layers: after }, selectedId: second.id })),
-        () => set((s) => ({ project: { ...s.project, layers: before }, selectedId: original.id })),
+        "Split Layer",
+        () =>
+          set((s) => ({
+            project: { ...s.project, layers: after },
+            selectedId: second.id,
+          })),
+        () =>
+          set((s) => ({
+            project: { ...s.project, layers: before },
+            selectedId: original.id,
+          })),
       );
     },
 
@@ -187,7 +231,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         sizeField: null,
         selectedId: null,
         newLayerPage: null,
-        fillTab: 'pattern',
+        fillTab: "pattern",
         layerMenu: null,
         warning: null,
       });
@@ -197,24 +241,24 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const p = get().project;
       const before = { ratio: p.ratio, width: p.width, height: p.height };
       const after =
-        ratio === 'custom'
+        ratio === "custom"
           ? { ratio, width: p.width, height: p.height }
           : { ratio, ...resolutionForRatio(ratio) };
-      commit('Ratio', before, after);
+      commit("Ratio", before, after);
     },
 
-    setFps: (fps) => commit('FPS', { fps: get().project.fps }, { fps }),
+    setFps: (fps) => commit("FPS", { fps: get().project.fps }, { fps }),
 
     setPreviewResolution: (value) =>
       commit(
-        'Preview Resolution',
+        "Preview Resolution",
         { previewResolution: get().project.previewResolution },
         { previewResolution: value },
       ),
 
     setPreviewRenderMode: (mode) =>
       commit(
-        'Preview Render Mode',
+        "Preview Render Mode",
         { previewRenderMode: get().project.previewRenderMode },
         { previewRenderMode: mode },
       ),
@@ -222,7 +266,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     swapResolution: () => {
       const p = get().project;
       commit(
-        'Swap Resolution',
+        "Swap Resolution",
         { width: p.width, height: p.height },
         { width: p.height, height: p.width },
       );
@@ -232,10 +276,10 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       if (!Number.isFinite(value)) return;
       const next = Math.round(clamp(value, MIN_SIZE, MAX_SIZE));
       const p = get().project;
-      if (field === 'width') {
-        commit('Resolution', { width: p.width }, { width: next });
+      if (field === "width") {
+        commit("Resolution", { width: p.width }, { width: next });
       } else {
-        commit('Resolution', { height: p.height }, { height: next });
+        commit("Resolution", { height: p.height }, { height: next });
       }
       const q = get().project;
       if (q[field] !== p[field] && isFourKClass(q.width, q.height)) {
@@ -262,9 +306,11 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       });
       layer.start = useTimeStore.getState().time;
       layer.parentId = useHierarchy.getState().level;
+      // An empty group has no length until layers enter it.
+      if (layer.kind === "group") layer.duration = 0;
       const previous = get().selectedId;
       runCommand(
-        'Add Layer',
+        "Add Layer",
         () => {
           updateLayers((layers) => [...layers, layer]);
           set({ selectedId: layer.id });
@@ -279,28 +325,42 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     importImageLayer: (media, name) => {
       const p = get().project;
-      const layer = createLayer({ kind: media.kind ?? 'image', name, fillId: null, media });
+      const layer = createLayer({
+        kind: media.kind ?? "image",
+        name,
+        fillId: null,
+        media,
+      });
       if (media.duration !== undefined) layer.duration = media.duration;
-      if (media.kind === 'video' && isFourKClass(media.width, media.height)) {
+      if (media.kind === "video" && isFourKClass(media.width, media.height)) {
         set({ warning: { width: media.width, height: media.height } });
       }
       layer.start = useTimeStore.getState().time;
       layer.parentId = useHierarchy.getState().level;
       // Assumption: the first imported media sets the project to a Custom ratio at the
       // media's own size (screenshots 05, 12). Later media leave the project unchanged.
-      const firstMedia = media.width > 0 && !p.layers.some((l) => (l.media?.width ?? 0) > 0);
+      const firstMedia =
+        media.width > 0 && !p.layers.some((l) => (l.media?.width ?? 0) > 0);
       const size = fitToLimits(media.width, media.height);
-      const before: Partial<Project> = { ratio: p.ratio, width: p.width, height: p.height };
+      const before: Partial<Project> = {
+        ratio: p.ratio,
+        width: p.width,
+        height: p.height,
+      };
       const after: Partial<Project> = firstMedia
-        ? { ratio: 'custom', width: size.width, height: size.height }
+        ? { ratio: "custom", width: size.width, height: size.height }
         : before;
       const previous = get().selectedId;
 
       runCommand(
-        'Import Image',
+        "Import Image",
         () => {
           set((s) => ({
-            project: { ...s.project, ...after, layers: [...s.project.layers, layer] },
+            project: {
+              ...s.project,
+              ...after,
+              layers: [...s.project.layers, layer],
+            },
             selectedId: layer.id,
           }));
         },
@@ -333,9 +393,11 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const gone = withDescendants(before, ids);
       const after = before
         .filter((l) => !gone.has(l.id))
-        .map((l) => (l.linkTo !== null && gone.has(l.linkTo) ? { ...l, linkTo: null } : l));
+        .map((l) =>
+          l.linkTo !== null && gone.has(l.linkTo) ? { ...l, linkTo: null } : l,
+        );
       runCommand(
-        'Delete Layer',
+        "Delete Layer",
         () => {
           updateLayers(() => after);
           set({ selectedId: null });
@@ -361,10 +423,14 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         const ids = new Map([...inside].map((id) => [id, createLayerId()]));
         const copies = project.layers
           .filter((l) => inside.has(l.id))
-          .map((l) => ({ ...l, id: ids.get(l.id) ?? l.id, parentId: ids.get(l.parentId ?? '') ?? l.parentId }));
+          .map((l) => ({
+            ...l,
+            id: ids.get(l.id) ?? l.id,
+            parentId: ids.get(l.parentId ?? "") ?? l.parentId,
+          }));
         const after = [...project.layers, ...copies];
         runCommand(
-          'Duplicate Layers',
+          "Duplicate Layers",
           () => updateLayers(() => after),
           () => updateLayers(() => project.layers),
         );
@@ -373,12 +439,21 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       // Assumption: the copy keeps the same name and sits right after the original.
       const copy: Layer = { ...original, id: createLayerId() };
       const inside = withDescendants(project.layers, [original.id]);
-      const ids = new Map([...inside].map((id) => [id, id === original.id ? copy.id : createLayerId()]));
+      const ids = new Map(
+        [...inside].map((id) => [
+          id,
+          id === original.id ? copy.id : createLayerId(),
+        ]),
+      );
       const children = project.layers
         .filter((l) => l.id !== original.id && inside.has(l.id))
-        .map((l) => ({ ...l, id: ids.get(l.id) ?? l.id, parentId: ids.get(l.parentId ?? '') ?? null }));
+        .map((l) => ({
+          ...l,
+          id: ids.get(l.id) ?? l.id,
+          parentId: ids.get(l.parentId ?? "") ?? null,
+        }));
       runCommand(
-        'Duplicate Layer',
+        "Duplicate Layer",
         () => {
           updateLayers((layers) => {
             const next = [...layers];
@@ -389,7 +464,9 @@ export const useEditorStore = create<EditorState>()((set, get) => {
           set({ selectedId: copy.id });
         },
         () => {
-          updateLayers((layers) => layers.filter((l) => ![...ids.values()].includes(l.id)));
+          updateLayers((layers) =>
+            layers.filter((l) => ![...ids.values()].includes(l.id)),
+          );
           set({ selectedId: original.id });
         },
       );
@@ -400,9 +477,11 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       if (!layer) return;
       const before = layer.visible;
       const setVisible = (visible: boolean): void =>
-        updateLayers((layers) => layers.map((l) => (l.id === id ? { ...l, visible } : l)));
+        updateLayers((layers) =>
+          layers.map((l) => (l.id === id ? { ...l, visible } : l)),
+        );
       runCommand(
-        'Layer Visibility',
+        "Layer Visibility",
         () => setVisible(!before),
         () => setVisible(before),
       );
@@ -413,7 +492,8 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       set({ selectedId: id, picker: null });
     },
 
-    toggleSettings: () => set((s) => ({ settingsExpanded: !s.settingsExpanded })),
+    toggleSettings: () =>
+      set((s) => ({ settingsExpanded: !s.settingsExpanded })),
     openPicker: (id) => set({ picker: id }),
     closePicker: () => set({ picker: null }),
     openSizeDialog: (field) => set({ sizeField: field }),
@@ -422,11 +502,12 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       set({ inspectorFrac: clamp(value, INSPECTOR_MIN, INSPECTOR_MAX) }),
     setBarFrac: (value) => set({ barFrac: clamp(value, BAR_MIN, BAR_MAX) }),
 
-    openNewLayer: () => set({ newLayerPage: 'root', layerMenu: null }),
+    openNewLayer: () => set({ newLayerPage: "root", layerMenu: null }),
     openNewLayerPage: (page) => set({ newLayerPage: page }),
     newLayerBack: () =>
       set((s) => ({
-        newLayerPage: s.newLayerPage === null || s.newLayerPage === 'root' ? null : 'root',
+        newLayerPage:
+          s.newLayerPage === null || s.newLayerPage === "root" ? null : "root",
       })),
     setFillTab: (tab) => set({ fillTab: tab }),
     openLayerMenu: (anchor) => set({ layerMenu: anchor }),
@@ -436,18 +517,27 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 });
 
 /** Runs and records one undoable command from outside the store (layer edits). */
-export function recordCommand(label: string, apply: () => void, revert: () => void): void {
+export function recordCommand(
+  label: string,
+  apply: () => void,
+  revert: () => void,
+): void {
   history.execute({ label, apply, revert });
-  useEditorStore.setState({ canUndo: history.canUndo, canRedo: history.canRedo });
+  useEditorStore.setState({
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+  });
 }
 
 // Project duration always follows the layers.
 useEditorStore.subscribe(({ project }) => {
   const duration = computeDuration(project.layers);
-  if (duration !== project.duration) useEditorStore.setState({ project: { ...project, duration } });
+  if (duration !== project.duration)
+    useEditorStore.setState({ project: { ...project, duration } });
 });
 
 // Choosing a single layer ends "Select All".
 useEditorStore.subscribe((s, previous) => {
-  if (s.selectedId !== previous.selectedId) useTimelineUi.setState({ selectAll: false });
+  if (s.selectedId !== previous.selectedId)
+    useTimelineUi.setState({ selectAll: false });
 });

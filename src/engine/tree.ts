@@ -1,9 +1,11 @@
-import type { Layer } from './layers';
+import type { Layer } from "./layers";
 
 export const MAX_DEPTH = 8;
 
-export const childrenOf = (layers: readonly Layer[], level: string | null): Layer[] =>
-  layers.filter((l) => (l.parentId ?? null) === level);
+export const childrenOf = (
+  layers: readonly Layer[],
+  level: string | null,
+): Layer[] => layers.filter((l) => (l.parentId ?? null) === level);
 
 export function depthOf(layers: readonly Layer[], id: string | null): number {
   let depth = 0;
@@ -14,16 +16,24 @@ export function depthOf(layers: readonly Layer[], id: string | null): number {
 }
 
 /** `id` and everything inside it. */
-export function withDescendants(layers: readonly Layer[], ids: readonly string[]): Set<string> {
+export function withDescendants(
+  layers: readonly Layer[],
+  ids: readonly string[],
+): Set<string> {
   const out = new Set(ids);
   for (let pass = 0; pass <= MAX_DEPTH; pass += 1) {
-    for (const l of layers) if (l.parentId && out.has(l.parentId)) out.add(l.id);
+    for (const l of layers)
+      if (l.parentId && out.has(l.parentId)) out.add(l.id);
   }
   return out;
 }
 
 /** Reorders one level: `ids` is its new order; other levels keep their places. */
-export function arrange(layers: readonly Layer[], level: string | null, ids: readonly string[]): Layer[] {
+export function arrange(
+  layers: readonly Layer[],
+  level: string | null,
+  ids: readonly string[],
+): Layer[] {
   let next = 0;
   return layers.map((l) => {
     if ((l.parentId ?? null) !== level) return l;
@@ -33,7 +43,11 @@ export function arrange(layers: readonly Layer[], level: string | null, ids: rea
 }
 
 /** Moves a layer by `delta` places among its siblings. */
-export function shift(layers: readonly Layer[], id: string, delta: number): Layer[] {
+export function shift(
+  layers: readonly Layer[],
+  id: string,
+  delta: number,
+): Layer[] {
   const level = layers.find((l) => l.id === id)?.parentId ?? null;
   const ids = childrenOf(layers, level).map((l) => l.id);
   const from = ids.indexOf(id);
@@ -49,11 +63,15 @@ export function fitGroups(layers: Layer[]): Layer[] {
   for (let pass = 0; pass < MAX_DEPTH; pass += 1) {
     let changed = false;
     const next = result.map((group) => {
-      if (group.kind !== 'group') return group;
+      if (group.kind !== "group") return group;
       const inside = childrenOf(result, group.id);
-      if (inside.length === 0) return group;
+      if (inside.length === 0)
+        return group.duration === 0
+          ? group
+          : ((changed = true), { ...group, duration: 0 });
       const start = Math.min(...inside.map((l) => l.start));
-      const duration = Math.max(...inside.map((l) => l.start + l.duration)) - start;
+      const duration =
+        Math.max(...inside.map((l) => l.start + l.duration)) - start;
       if (start === group.start && duration === group.duration) return group;
       changed = true;
       return { ...group, start, duration };

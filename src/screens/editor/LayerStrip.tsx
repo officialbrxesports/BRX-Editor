@@ -1,16 +1,18 @@
-import { useRef, useState } from 'react';
-import type { PointerEvent } from 'react';
-import { childrenOf, shift } from '../../engine/tree';
-import { commitLayers, enterLevel, setLayers } from '../../store/hierarchy';
-import { useHierarchy } from '../../store/levelStore';
-import { useImport } from '../../store/importStore';
-import { layerLabel } from '../../engine/textProps';
-import { t } from '../../i18n';
-import { PlusIcon } from '../../components/icons';
-import type { Layer } from '../../engine/layers';
-import { useEditorStore } from '../../store/editorStore';
-import { ChevronDownIcon, ListSquareIcon } from './editorIcons';
-import { ChevronRightIcon, LayerTypeIcon } from './layerIcons';
+import { useDrop } from "../../store/dropStore";
+import { finishDrop, hoverDrop } from "./groupDrop";
+import { useRef, useState } from "react";
+import type { PointerEvent } from "react";
+import { childrenOf, shift } from "../../engine/tree";
+import { commitLayers, enterLevel } from "../../store/hierarchy";
+import { useHierarchy } from "../../store/levelStore";
+import { useImport } from "../../store/importStore";
+import { layerLabel } from "../../engine/textProps";
+import { t } from "../../i18n";
+import { PlusIcon } from "../../components/icons";
+import type { Layer } from "../../engine/layers";
+import { useEditorStore } from "../../store/editorStore";
+import { ChevronDownIcon, ListSquareIcon } from "./editorIcons";
+import { ChevronRightIcon, LayerTypeIcon } from "./layerIcons";
 
 interface LayerChipProps {
   layer: Layer;
@@ -20,15 +22,28 @@ interface LayerChipProps {
 
 /** Long press lifts a chip; dragging then reorders it. */
 function useChipDrag(id: string) {
-  const state = useRef({ timer: 0, x: 0, lifted: false, moved: false, before: [] as Layer[] });
+  const state = useRef({
+    timer: 0,
+    x: 0,
+    lifted: false,
+    moved: false,
+    by: 0,
+    before: [] as Layer[],
+  });
   const [lifted, setLifted] = useState(false);
+  const element = useRef<HTMLButtonElement | null>(null);
   const stop = (e: TouchEvent) => state.current.lifted && e.preventDefault();
 
   const end = () => {
     const s = state.current;
     window.clearTimeout(s.timer);
-    window.removeEventListener('touchmove', stop);
-    if (s.lifted) commitLayers('Move Layer', s.before, useEditorStore.getState().project.layers);
+    window.removeEventListener("touchmove", stop);
+    if (element.current) element.current.style.transform = "";
+    // Reordered on release, so that a Group chip stays where it is while being aimed at.
+    if (s.lifted && !finishDrop(id, s.before)) {
+      const after = shift(s.before, id, s.by);
+      if (after !== s.before) commitLayers("Move Layer", s.before, after);
+    }
     s.lifted = false;
     setLifted(false);
   };
@@ -39,16 +54,18 @@ function useChipDrag(id: string) {
     handlers: {
       onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
         const s = state.current;
-        const element = e.currentTarget;
+        const chip = e.currentTarget;
         const pointer = e.pointerId;
         s.x = e.clientX;
         s.moved = false;
+        s.by = 0;
         s.timer = window.setTimeout(() => {
           s.lifted = true;
           s.moved = true;
           s.before = useEditorStore.getState().project.layers;
-          element.setPointerCapture(pointer);
-          window.addEventListener('touchmove', stop, { passive: false });
+          chip.setPointerCapture(pointer);
+          window.addEventListener("touchmove", stop, { passive: false });
+          useDrop.setState({ dragging: true, target: null });
           setLifted(true);
         }, 400);
       },
@@ -58,8 +75,12 @@ function useChipDrag(id: string) {
           if (Math.abs(e.clientX - s.x) > 6) window.clearTimeout(s.timer);
           return;
         }
-        const by = Math.round((e.clientX - s.x) / e.currentTarget.offsetWidth);
-        setLayers(shift(s.before, id, by));
+        element.current = e.currentTarget;
+        e.currentTarget.style.transform = `translateX(${e.clientX - s.x}px)`;
+        const over = hoverDrop(e.clientX, e.clientY, id);
+        s.by = over
+          ? 0
+          : Math.round((e.clientX - s.x) / e.currentTarget.offsetWidth);
       },
       onPointerUp: end,
       onPointerCancel: end,
@@ -69,25 +90,32 @@ function useChipDrag(id: string) {
 
 function LayerChip({ layer, selected, onSelect }: LayerChipProps) {
   const drag = useChipDrag(layer.id);
-  let className = drag.lifted ? 'lchip lchip--lifted' : 'lchip';
-  if (selected) className += ' lchip--on';
-  if (!layer.visible) className += ' lchip--hidden';
+  const over = useDrop((s) => s.target === layer.id);
+  let className = drag.lifted ? "lchip lchip--lifted" : "lchip";
+  if (selected) className += " lchip--on";
+  if (!layer.visible) className += " lchip--hidden";
 
   return (
     <button
       type="button"
-      className={className}
+      className={over ? `${className} is-drop` : className}
+      data-drop={layer.kind === "group" ? layer.id : undefined}
       onClick={() => !drag.moved() && onSelect()}
-      onDoubleClick={() => layer.kind === 'group' && enterLevel(layer.id)}
+      onDoubleClick={() => layer.kind === "group" && enterLevel(layer.id)}
       {...drag.handlers}
     >
-      {layer.kind === 'fill' && layer.fillId !== null ? (
+      {layer.kind === "fill" && layer.fillId !== null ? (
         <div className={`fthumb fthumb--${layer.fillId}`} />
       ) : null}
-      {layer.media !== null && layer.kind !== 'audio' ? (
-        <div className="lchip__img" style={{ backgroundImage: `url("${layer.media.url}")` }} />
+      {layer.media !== null && layer.kind !== "audio" ? (
+        <div
+          className="lchip__img"
+          style={{ backgroundImage: `url("${layer.media.url}")` }}
+        />
       ) : null}
-      <span className="lchip__band">{layer.visible ? layerLabel(layer) : t('hided')}</span>
+      <span className="lchip__band">
+        {layer.visible ? layerLabel(layer) : t("hided")}
+      </span>
       <LayerTypeIcon kind={layer.kind} className="lchip__icon" />
     </button>
   );
@@ -103,10 +131,11 @@ export function LayerStrip() {
   const percent = useImport((s) => s.percent);
   const openNewLayer = useEditorStore((s) => s.openNewLayer);
 
-  const rootSelected = selectedId === null || !layers.some((l) => l.id === selectedId);
+  const rootSelected =
+    selectedId === null || !layers.some((l) => l.id === selectedId);
 
   return (
-    <div className={rootSelected ? 'strip' : 'strip strip--layer'}>
+    <div className={rootSelected ? "strip" : "strip strip--layer"}>
       <button
         type="button"
         className="strip__list"
@@ -127,10 +156,12 @@ export function LayerStrip() {
           <div className="strip__items">
             <button
               type="button"
-              className={rootSelected ? 'chip chip--root' : 'chip chip--root chip--off'}
+              className={
+                rootSelected ? "chip chip--root" : "chip chip--root chip--off"
+              }
               onClick={() => enterLevel(null)}
             >
-              {t('root')}
+              {t("root")}
             </button>
             {level !== null ? (
               <button type="button" className="chip chip--root">
@@ -145,7 +176,9 @@ export function LayerStrip() {
                 onSelect={() => selectLayer(layer.id)}
               />
             ))}
-            {percent !== null ? <span className="chip chip--loading">Loading {percent}%</span> : null}
+            {percent !== null ? (
+              <span className="chip chip--loading">Loading {percent}%</span>
+            ) : null}
             <button
               type="button"
               className="chip chip--add"

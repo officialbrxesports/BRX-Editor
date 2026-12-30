@@ -74,4 +74,55 @@
 .sel__dot {
   fill: #d0d0d0;
 }
-.sel--text .sel__sq { fill: #ff8c1a; }
+.sel--text .sel__sq {
+  fill: #ff8c1a;
+}
+.sel__pivot {
+  cursor: crosshair;
+  pointer-events: all;
+}
+.sel__pivot circle,
+.sel__pivot path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.sel__pivot circle:first-child {
+  stroke: none;
+  fill: transparent;
+}
+.sel__pivot .sel__pivot-edge {
+  stroke: #000;
+  stroke-width: 3.5;
+}
+.preview.preview--zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #000;
+  touch-action: none;
+}
+.preview--zoom .pzoom {
+  font-size: 22px;
+  color: #fff;
+}
+.pzoom__hint {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -140%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.pzoom__hint button {
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 18px;
+}

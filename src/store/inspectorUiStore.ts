@@ -1,6 +1,6 @@
-import { create } from 'zustand';
-import type { LayerField } from '../engine/layerFields';
-import type { Transform } from '../engine/layers';
+import { create } from "zustand";
+import type { LayerField } from "../engine/layerFields";
+import type { Transform } from "../engine/layers";
 
 export interface ValueDialogTarget {
   layerId: string;
@@ -32,9 +32,13 @@ interface InspectorUiState {
   closeTransformMenu: () => void;
   setDragRow: (key: string | null) => void;
   curveRow: { layerId: string; rowKey: string; expr?: boolean } | null;
-  setCurveRow: (row: { layerId: string; rowKey: string; expr?: boolean } | null) => void;
+  setCurveRow: (
+    row: { layerId: string; rowKey: string; expr?: boolean } | null,
+  ) => void;
   keySel: { layerId: string; rowKey: string; time: number } | null;
-  setKeySel: (sel: { layerId: string; rowKey: string; time: number } | null) => void;
+  setKeySel: (
+    sel: { layerId: string; rowKey: string; time: number } | null,
+  ) => void;
   textEditId: string | null;
   setTextEdit: (id: string | null) => void;
   textPage: { layerId: string; page: string } | null;
@@ -67,7 +71,8 @@ export const useInspectorUi = create<InspectorUiState>()((set) => ({
 
   toggleMore: () => set((s) => ({ moreExpanded: !s.moreExpanded })),
   toggleBlur: () => set((s) => ({ blurExpanded: !s.blurExpanded })),
-  toggleTransformMenu: () => set((s) => ({ transformMenuOpen: !s.transformMenuOpen })),
+  toggleTransformMenu: () =>
+    set((s) => ({ transformMenuOpen: !s.transformMenuOpen })),
   closeTransformMenu: () => set({ transformMenuOpen: false }),
   setDragRow: (key) => set({ dragRow: key }),
   openValueDialog: (layerId, field) => set({ valueDialog: { layerId, field } }),
@@ -76,5 +81,30 @@ export const useInspectorUi = create<InspectorUiState>()((set) => ({
   closePropertyMenu: () => set({ propertyMenu: null }),
   setClipboard: (transform) => set({ clipboard: transform }),
   resetTransient: () =>
-    set({ transformMenuOpen: false, dragRow: null, curveRow: null, textEditId: null, textPage: null, keySel: null, valueDialog: null, propertyMenu: null }),
+    set({
+      transformMenuOpen: false,
+      dragRow: null,
+      curveRow: null,
+      textEditId: null,
+      textPage: null,
+      keySel: null,
+      valueDialog: null,
+      propertyMenu: null,
+    }),
 }));
+
+/** Folded state per section kind, kept while the editor is open. */
+export const useFolds = create<{ folds: Record<string, boolean> }>(() => ({
+  folds: {},
+}));
+
+export function useFold(
+  kind: string,
+  initiallyOpen = true,
+): [boolean, () => void] {
+  const open = useFolds((s) => s.folds[kind] ?? initiallyOpen);
+  return [
+    open,
+    () => useFolds.setState((s) => ({ folds: { ...s.folds, [kind]: !open } })),
+  ];
+}

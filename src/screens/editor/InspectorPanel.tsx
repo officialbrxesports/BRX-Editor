@@ -1,21 +1,35 @@
-import { BeatEffectsSection } from './BeatEffectsSection';
-import { t } from '../../i18n';
-import { ExportIcon } from '../../components/icons';
-import { useEditorStore } from '../../store/editorStore';
-import { runVideoExport } from '../../store/exportActions';
-import { CameraBoxIcon } from './editorIcons';
-import { LayerInspector } from './LayerInspector';
-import { ProjectSettingsSection } from './ProjectSettingsSection';
-import { UndoRedo } from './UndoRedo';
+import { BeatEffectsSection } from "./BeatEffectsSection";
+import { t } from "../../i18n";
+import { ExportIcon } from "../../components/icons";
+import { useEditorStore } from "../../store/editorStore";
+import { runVideoExport } from "../../store/exportActions";
+import { CameraBoxIcon } from "./editorIcons";
+import { LayerInspector } from "./LayerInspector";
+import { ProjectSettingsSection } from "./ProjectSettingsSection";
+import { UndoRedo } from "./UndoRedo";
 
 export function InspectorPanel() {
   const frac = useEditorStore((s) => s.inspectorFrac);
-  const layer = useEditorStore((s) => s.project.layers.find((l) => l.id === s.selectedId) ?? null);
+  const layer = useEditorStore(
+    (s) => s.project.layers.find((l) => l.id === s.selectedId) ?? null,
+  );
 
-  const title = layer === null ? t('inspectorRoot') : `${t('inspector')}(${layer.name})`;
+  const title =
+    layer === null ? t("inspectorRoot") : `${t("inspector")}(${layer.name})`;
 
   return (
-    <aside className="inspector" style={{ width: `${frac * 100}%` }}>
+    <aside
+      // Tapping the title of a sub-section does what its chevron does.
+      onClick={(e) => {
+        const title = e.target as Element;
+        if (!title.classList.contains("mbhead__title")) return;
+        title.parentElement
+          ?.querySelector<HTMLButtonElement>("button.mbhead__chev")
+          ?.click();
+      }}
+      className="inspector"
+      style={{ width: `${frac * 100}%` }}
+    >
       <header className="inspector__header">
         <h2 className="inspector__title">{title}</h2>
         <UndoRedo className="inspector__ur" />
@@ -24,8 +38,10 @@ export function InspectorPanel() {
       <div className="inspector__body">
         {layer !== null ? (
           <>
-          <LayerInspector layer={layer} />
-          {layer.kind !== 'audio' ? <BeatEffectsSection layer={layer} /> : null}
+            <LayerInspector layer={layer} />
+            {layer.kind !== "audio" ? (
+              <BeatEffectsSection layer={layer} />
+            ) : null}
           </>
         ) : (
           <>
@@ -39,7 +55,7 @@ export function InspectorPanel() {
               }}
             >
               <CameraBoxIcon className="bar3d__icon" />
-              <span className="bar3d__title">{t('threeDSettings')}</span>
+              <span className="bar3d__title">{t("threeDSettings")}</span>
             </button>
 
             <button
@@ -50,7 +66,7 @@ export function InspectorPanel() {
               }}
             >
               <ExportIcon className="export__icon" />
-              <span>{t('export')}</span>
+              <span>{t("export")}</span>
             </button>
           </>
         )}

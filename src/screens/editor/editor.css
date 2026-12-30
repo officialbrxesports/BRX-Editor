@@ -306,7 +306,12 @@ button.irow:active {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: radial-gradient(ellipse at center, #262626 0%, #1a1a1a 45%, #111 100%);
+  background: radial-gradient(
+    ellipse at center,
+    #262626 0%,
+    #1a1a1a 45%,
+    #111 100%
+  );
 }
 
 .preview__empty {
@@ -467,19 +472,6 @@ button.irow:active {
 /* ---------- ruler ---------- */
 .ruler {
   flex: none;
-}
-
-.ruler__cache {
-  position: relative;
-  height: 0.29em;
-  background: #2f2f2f;
-}
-
-.ruler__mark {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background: #1fbf1f;
 }
 
 .ruler__body {
