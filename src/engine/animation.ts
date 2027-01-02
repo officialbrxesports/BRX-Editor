@@ -1,3 +1,4 @@
+import { fxFields } from './fx';
 import { easeAt } from './bezier';
 import { runExpression } from './expression';
 import { LAYER_FIELDS, readField, writeRaw } from './layerFields';
@@ -55,7 +56,8 @@ export function interpolate(frames: readonly Keyframe[], time: number): number |
 /** The layer as it looks at `time`: animated fields are replaced by their interpolated values. */
 export function evaluateLayer(layer: Layer, time: number): Layer {
   let result = layer;
-  for (const field of LAYER_FIELDS) {
+  const fields: readonly LayerField[] = layer.effects ? [...LAYER_FIELDS, ...fxFields(layer)] : LAYER_FIELDS;
+  for (const field of fields) {
     const frames = layer.animation[field];
     const lines = layer.expressions?.[field];
     if (frames === undefined && lines === undefined) continue;
@@ -71,7 +73,7 @@ export function evaluateLayer(layer: Layer, time: number): Layer {
 
 /** What changes when a layer is edited (and what undo has to restore). */
 export function snapshotAll(layer: Layer): Partial<Layer> {
-  return { shapes: layer.shapes, adjust: layer.adjust, beatFx: layer.beatFx, av: layer.av, textProps: layer.textProps, transform: layer.transform, motionBlur: layer.motionBlur, animation: layer.animation };
+  return { effects: layer.effects, shapes: layer.shapes, adjust: layer.adjust, beatFx: layer.beatFx, av: layer.av, textProps: layer.textProps, transform: layer.transform, motionBlur: layer.motionBlur, animation: layer.animation };
 }
 
 /** Sets a field: a keyframe at `time` if the field is animated, else the plain value. */
@@ -129,7 +131,9 @@ export function isAnimated(layer: Layer, fields: readonly LayerField[]): boolean
 /** Sorted keyframe times of the given fields. */
 export function rowKeyframeTimes(layer: Layer, fields: readonly LayerField[]): number[] {
   const times: number[] = [];
-  for (const field of fields) {
+  // Effect keyframes show wherever all of the layer's keyframes are asked for.
+  const all = fields === LAYER_FIELDS ? [...fields, ...fxFields(layer)] : fields;
+  for (const field of all) {
     for (const k of layer.animation[field] ?? []) {
       if (!times.some((t) => sameTime(t, k.time))) times.push(k.time);
     }
@@ -150,7 +154,7 @@ export function toggleAnimation(layer: Layer, fields: readonly LayerField[], tim
       base = { ...base, ...writeRaw(base, field, readField(current, field)) };
       animation = withoutField(animation, field);
     }
-    return { shapes: base.shapes, adjust: base.adjust, beatFx: base.beatFx, av: base.av, textProps: base.textProps, transform: base.transform, motionBlur: base.motionBlur, animation };
+    return { effects: base.effects, shapes: base.shapes, adjust: base.adjust, beatFx: base.beatFx, av: base.av, textProps: base.textProps, transform: base.transform, motionBlur: base.motionBlur, animation };
   }
   let animation = layer.animation;
   for (const field of fields) animation = withFrames(animation, field, []);

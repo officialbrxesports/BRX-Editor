@@ -260,86 +260,9 @@
   background: var(--divider);
 }
 
-.strip__scroll {
-  position: absolute;
-  inset: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior: none;
-  scrollbar-width: none;
-}
-
-.strip__scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.strip__scroll .strip__items {
-  position: static;
-  width: max-content;
-  padding: 0.28em 0.3em 0;
-}
-
 .chip--root.chip--off {
   background: var(--ed-side);
   font-weight: 400;
-}
-
-.lchip {
-  position: relative;
-  flex: none;
-  width: 2.95em;
-  height: 3.03em;
-  padding: 0;
-  border: 0;
-  border-radius: 0.1em;
-  overflow: hidden;
-  background: #000;
-  color: #fff;
-  font-size: 0.78em;
-  cursor: pointer;
-}
-
-.lchip .fthumb {
-  position: absolute;
-  inset: 0;
-  width: auto;
-  height: auto;
-}
-
-.lchip--on::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 0.13em solid #fff;
-  pointer-events: none;
-}
-
-.lchip--hidden {
-  opacity: 0.45;
-}
-
-.lchip__band {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  padding: 0.3em 0.1em;
-  overflow: hidden;
-  background: rgba(80, 80, 80, 0.9);
-  font-weight: 700;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transform: translateY(-50%);
-}
-
-.lchip__icon {
-  position: absolute;
-  left: 0.2em;
-  bottom: 0.15em;
-  width: 1.1em;
-  height: 1.1em;
-  color: #fff;
 }
 
 /* ---------- layer bar (a layer is selected) ---------- */
@@ -351,45 +274,6 @@
   height: 100%;
   margin: 0 6em 0 -0.39em;
   overflow: hidden;
-}
-
-.lbtn {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.64em;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-}
-
-.lbtn svg {
-  width: 1.1em;
-  height: 1.1em;
-}
-
-.lbtn:active {
-  opacity: 0.6;
-}
-
-.lbtn--name {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-  justify-content: flex-start;
-  gap: 0.45em;
-  padding: 0 0 0 0.74em;
-  font-size: 0.9em;
-}
-
-.lbtn__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ---------- layer menu popup ---------- */

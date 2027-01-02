@@ -2,7 +2,7 @@ import { AdjustInspector } from './AdjustInspector';
 import { ShapeInspector } from './ShapeInspector';
 import { t } from '../../i18n';
 import type { TKey } from '../../i18n';
-import { GearIcon, PlusIcon } from '../../components/icons';
+import { GearIcon } from '../../components/icons';
 import type { Layer } from '../../engine/layers';
 import { useEditorStore } from '../../store/editorStore';
 import { anchorFromElement } from './anchor';
@@ -87,16 +87,7 @@ export function LayerInspector({ layer }: LayerInspectorProps) {
     return (
       <>
         <TransformSection layer={layer} />
-        <button
-          type="button"
-          className="export"
-          aria-label="New property"
-          onClick={() => {
-            // TODO(next recording): "New Property" is built in E7.
-          }}
-        >
-          <PlusIcon className="export__icon" />
-        </button>
+        
       </>
     );
   }

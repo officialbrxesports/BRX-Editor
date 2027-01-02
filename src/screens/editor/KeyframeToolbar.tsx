@@ -4,7 +4,7 @@ import type { Layer } from '../../engine/layers';
 import { useInspectorUi } from '../../store/inspectorUiStore';
 import { commitAnimation, same } from '../../store/keyframeEdit';
 import { keyTime } from '../../store/layerActions';
-import { CopyIcon, TrashIcon } from './timelineIcons';
+import { CopyIcon, TrashIcon } from './timeline/icons';
 import { CurveIcon } from './propIcons';
 
 interface Props {

@@ -11,7 +11,7 @@ import { editLayer } from '../../store/layerEdit';
 import { useHierarchy } from '../../store/levelStore';
 import { LayerTypeIcon } from './layerIcons';
 import { UndoRedo } from './UndoRedo';
-import { TrashIcon } from './timelineIcons';
+import { TrashIcon } from './timeline/icons';
 import { ValuePrompt } from './ValuePrompt';
 
 const ROW = 48;
@@ -100,10 +100,10 @@ export function LayerManager() {
                 setClosed((c) => (c.includes(layer.id) ? c.filter((i) => i !== layer.id) : [...c, layer.id]));
               }}
             >
-              {closed.includes(layer.id) ? '▸' : '▾'}
+              {closed.includes(layer.id) ? 'â–¸' : 'â–¾'}
             </button>
           ) : null}
-          {layer.kind === 'group' ? <span>📁</span> : <LayerTypeIcon kind={layer.kind} className="mgr__icon" />}
+          {layer.kind === 'group' ? <span>ðŸ“</span> : <LayerTypeIcon kind={layer.kind} className="mgr__icon" />}
           {layer.media && layer.kind !== 'audio' ? <img src={layer.media.url} alt="" /> : null}
           <span>{layerLabel(layer)}</span>
         </div>,
@@ -113,7 +113,7 @@ export function LayerManager() {
   return (
     <div className="mgr">
       <header className="mgr__head">
-        <button type="button" aria-label={t('back')} onClick={close}>‹</button>
+        <button type="button" aria-label={t('back')} onClick={close}>â€¹</button>
         <h2>{t('layerManager')}</h2>
       </header>
       <div className="mgr__bar">
@@ -143,10 +143,10 @@ export function LayerManager() {
             setSelected([]);
           }}
         >
-          📁
+          ðŸ“
         </button>
         <button type="button" disabled={!only} onClick={() => setRenaming(true)}>
-          ✎ {only ? layerLabel(only) : ''}
+          âœŽ {only ? layerLabel(only) : ''}
         </button>
         <button type="button" className={multi ? 'mgr__multi is-on' : 'mgr__multi'} onClick={() => setMulti(!multi)}>
           {t('multiSelect')}

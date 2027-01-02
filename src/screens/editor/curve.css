@@ -847,3 +847,12 @@
 .pbar.is-on {
   outline: 3px solid var(--clip-select);
 }
+.np { position: fixed; inset: 0; z-index: 28; display: flex; flex-direction: column; background: var(--row); color: var(--text); }
+.np header { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--header); }
+.np h2, .np input { flex: 1; min-width: 0; margin: 0; text-align: center; font-size: 1.1em; font-weight: 400; }
+.np button { border: 0; background: none; color: inherit; font: inherit; }
+.np__grid { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 2px; overflow-y: auto; }
+.np__grid button { display: flex; align-items: center; gap: 8px; padding: 14px; background: var(--header); text-align: left; }
+.np__grid span { flex: 1; }
+.np__grid p { grid-column: 1 / -1; text-align: center; }
+.np__dot { width: 7px; height: 7px; border-radius: 50%; background: #3ddc5a; }

@@ -1,3 +1,4 @@
+import type { Effect } from './fx';
 import type { Adjust, Shape } from './shapes';
 import type { Beat } from './beats';
 import type { BeatField } from './beatFields';
@@ -68,6 +69,7 @@ export interface Layer {
   duration: number;
   /** 1 = 100% (used by Video later). */
   stretch: number;
+  effects?: Effect[];
   shapes?: Partial<Shape>[];
   adjust?: Partial<Adjust>;
   /** Id of the Group layer this one lives in. */

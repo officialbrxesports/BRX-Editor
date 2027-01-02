@@ -10,22 +10,19 @@ interface Item {
   page?: boolean;
 }
 
-const bar = (label: string) => `.tbtn[aria-label="${label}"]`;
-
 const ITEMS: readonly Item[] = [
-  { key: 'helpResize', target: '.layerbar' },
-  { key: 'helpUndo', target: '.layerbar__ur button[aria-label="Undo"]' },
-  { key: 'helpRedo', target: '.layerbar__ur button[aria-label="Redo"]' },
-  { key: 'helpTimeline', target: 'button[aria-label="Layers"]', page: true },
-  { key: 'helpGroups', target: 'button[aria-label="Hierarchy"]', page: true },
-  { key: 'helpNew', target: 'button[aria-label="New layer"]' },
-  { key: 'helpPrevKey', target: bar('Previous keyframe') },
-  { key: 'helpPrevFrame', target: bar('Previous frame') },
-  { key: 'helpPlay', target: `${bar('Play')}, ${bar('Pause')}` },
-  { key: 'helpNextFrame', target: bar('Next frame') },
-  { key: 'helpNextKey', target: bar('Next keyframe') },
-  { key: 'helpExport', target: bar('Export') },
-  { key: 'helpBookmark', target: bar('Bookmark') },
+  { key: 'helpResize', target: '.tld-resize' },
+  { key: 'helpUndo', target: '.tld button[aria-label="Undo"]' },
+  { key: 'helpRedo', target: '.tld button[aria-label="Redo"]' },
+  { key: 'helpJump', target: '.tld button[aria-label="Jump to start"]' },
+  { key: 'helpPlay', target: '.tld button[aria-label="Play"], .tld button[aria-label="Pause"]' },
+  { key: 'helpMarker', target: '.tld-bar .tld-btn:nth-of-type(4)' },
+  { key: 'helpFit', target: '.tld button[aria-label="Fit"]' },
+  { key: 'helpNew', target: '.tld button[aria-label="New layer"]' },
+  { key: 'helpReorder', target: '.tld-grip', page: true },
+  { key: 'helpEye', target: '.tld-eye' },
+  { key: 'helpCut', target: '.tld-panel .tld-acts' },
+  { key: 'tlEnterGroup', target: '.tld-enter', page: true },
   { key: 'helpProps', target: '.editor .inspector__header', page: true },
 ];
 
@@ -92,7 +89,7 @@ export function HelpOverlay({ onClose }: { onClose: () => void }) {
     ITEMS.forEach((item, i) => {
       const target = document.querySelector(item.target)?.getBoundingClientRect();
       const label = measure.current?.children[i] as HTMLElement | undefined;
-      if (!target || !label || target.width === 0) return;
+      if (!target || !label || target.width === 0 || target.height === 0) return;
       const box = place(target, label.offsetWidth, label.offsetHeight, taken);
       taken.push(box);
       out.push({ ...item, box, to: { x: target.left + target.width / 2, y: target.top + target.height / 2 } });
@@ -105,7 +102,7 @@ export function HelpOverlay({ onClose }: { onClose: () => void }) {
     return (
       <div className="help help--page">
         <header>
-          <button type="button" aria-label={t('back')} onClick={() => setPage(null)}>‹</button>
+          <button type="button" aria-label={t('back')} onClick={() => setPage(null)}>â€¹</button>
           <h2>{t(page)}</h2>
         </header>
         {/* TODO(next recording): real help content. */}
@@ -138,14 +135,14 @@ export function HelpOverlay({ onClose }: { onClose: () => void }) {
           }}
         >
           {t(p.key)}
-          {p.page ? ' ⓘ▶' : ''}
+          {p.page ? ' â“˜â–¶' : ''}
         </button>
       ))}
       <div ref={measure} className="help__measure">
         {ITEMS.map((item) => (
           <span key={item.key} className="help__label">
             {t(item.key)}
-            {item.page ? ' ⓘ▶' : ''}
+            {item.page ? ' â“˜â–¶' : ''}
           </span>
         ))}
       </div>

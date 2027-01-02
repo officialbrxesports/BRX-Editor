@@ -1,3 +1,4 @@
+import { hasImageEffects, motionOf, runEffects } from './fxRender';
 import { applyAdjustment } from './adjustRender';
 import { shapeCanvas } from './shapeRender';
 import { adjustOf } from './shapes';
@@ -203,9 +204,44 @@ function paintLayer(
     options.maxSamples ?? 128,
     (target, state, time) => renderLayer(target, layer, { ...options, time, noSync: true }, all, state),
     // A moving link parent blurs the child too.
-    (t) => linkMatrix(layer, all, t, options.width, options.height).toString(),
+    (t) =>
+      linkMatrix(layer, all, t, options.width, options.height).toString() +
+      JSON.stringify(motionOf(layer, t, options.width, options.height)),
   );
   if (!blurred) renderLayer(ctx, layer, { ...options, noSync: true }, all);
+}
+
+/** Results per layer, reused while the picture and the settings stay the same. */
+const effectCache = new Map<string, { key: string; image: LayerSource }>();
+
+function effected(
+  layer: Layer,
+  src: LayerSource | null,
+  rect: Rect,
+  options: RenderOptions,
+  layers: readonly Layer[],
+): LayerSource {
+  // Half resolution while playing keeps heavy effects smooth.
+  const quality = (options.maxSamples ?? 128) < 32 ? 0.5 : 1;
+  const scale = Math.min(options.scale * quality, 2048 / Math.max(1, rect.width, rect.height));
+  const still = layer.kind === 'image' ? `${layer.media?.id}:${scale}:${rect.width}` : null;
+  const key = still === null ? '' : still + JSON.stringify(layer.effects);
+  const hit = effectCache.get(layer.id);
+  if (still !== null && hit?.key === key) return hit.image;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(rect.width * scale));
+  canvas.height = Math.max(1, Math.round(rect.height * scale));
+  const ctx = canvas.getContext('2d');
+  if (ctx && src) ctx.drawImage(src.source, 0, 0, canvas.width, canvas.height);
+  else if (ctx) {
+    ctx.setTransform(scale, 0, 0, scale, -rect.x * scale, -rect.y * scale);
+    drawText(ctx, layer, rect, options.width, options.time - layer.start, textureOf(layer, options, layers));
+  }
+  const out = runEffects(canvas, layer.effects ?? []);
+  const image = { source: out, sourceWidth: out.width, sourceHeight: out.height };
+  if (still !== null) effectCache.set(layer.id, { key, image });
+  return image;
 }
 
 function renderLayer(
@@ -236,15 +272,20 @@ function renderLayer(
   const link = linkMatrix(layer, layers, options.time, width, height);
   const bounds = visibleBounds(layer, rect, width, height, link.inverse());
 
+  const motion = motionOf(layer, options.time, width, height);
+  // The layer's own picture runs through its effects before it is placed.
+  const image = hasImageEffects(layer.effects) ? effected(layer, src, rect, options, layers) : null;
+
   ctx.save();
-  ctx.globalAlpha = Math.min(1, Math.max(0, tf.opacity));
+  ctx.globalAlpha = Math.min(1, Math.max(0, tf.opacity * motion.alpha));
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.transform(link.a, link.b, link.c, link.d, link.e, link.f);
-  ctx.translate(pos.x, pos.y);
-  ctx.rotate(layerAngle(layer));
-  ctx.scale(tf.scale.x, tf.scale.y);
+  ctx.translate(pos.x + motion.dx, pos.y + motion.dy);
+  ctx.rotate(layerAngle(layer) - (motion.degrees * Math.PI) / 180);
+  ctx.scale(tf.scale.x * motion.scale, tf.scale.y * motion.scale);
   ctx.translate(-pivot.x, -pivot.y);
-  if (src !== null) drawBorder(ctx, src, rect, layer.border, bounds);
+  if (image) drawBorder(ctx, image, rect, layer.border, bounds);
+  else if (src !== null) drawBorder(ctx, src, rect, layer.border, bounds);
   else {
     drawText(ctx, layer, rect, width, options.time - layer.start, textureOf(layer, options, layers));
   }

@@ -98,8 +98,6 @@ interface EditorState {
   /** Set to the project size when the "4K Video is not recommended" dialog should show. */
   warning: Resolution | null;
 
-  timelineOpen: boolean;
-  toggleTimeline: () => void;
   splitSelected: () => void;
   newProject: () => void;
   setRatio: (ratio: RatioId) => void;
@@ -186,8 +184,6 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     fillTab: "pattern",
     layerMenu: null,
     warning: null,
-    timelineOpen: false,
-    toggleTimeline: () => set((s) => ({ timelineOpen: !s.timelineOpen })),
 
     splitSelected: () => {
       const { project, selectedId } = get();

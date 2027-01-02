@@ -5,7 +5,7 @@ import { fontFamilyOf, importFont, removeFont, useCustomFonts } from '../../engi
 import { textOf } from '../../engine/textProps';
 import { useEditorStore } from '../../store/editorStore';
 import { setTextProps } from '../../store/textActions';
-import { TrashIcon } from './timelineIcons';
+import { TrashIcon } from './timeline/icons';
 
 export function CustomFontsPage({ layerId, onBack }: { layerId: string; onBack: () => void }) {
   const frac = useEditorStore((s) => s.inspectorFrac);
@@ -41,7 +41,7 @@ export function CustomFontsPage({ layerId, onBack }: { layerId: string; onBack: 
               style={{ fontFamily: fontFamilyOf(font.id) }}
               onClick={() => setTextProps(layerId, { fontId: font.id })}
             >
-              {font.id === selected ? '✓ ' : ''}
+              {font.id === selected ? 'âœ“ ' : ''}
               {font.name}
             </button>
             {asking === font.id ? (
@@ -49,7 +49,7 @@ export function CustomFontsPage({ layerId, onBack }: { layerId: string; onBack: 
                 <button type="button" onClick={() => void removeFont(font.id)}>
                   {t('delete')}?
                 </button>
-                <button type="button" onClick={() => setAsking(null)}>✕</button>
+                <button type="button" onClick={() => setAsking(null)}>âœ•</button>
               </>
             ) : (
               <button type="button" aria-label={t('delete')} onClick={() => setAsking(font.id)}>

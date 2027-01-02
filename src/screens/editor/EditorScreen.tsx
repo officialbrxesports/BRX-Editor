@@ -1,4 +1,3 @@
-import { ParentBar } from "./ParentBar";
 import { useSettingsStore } from "../../store/settingsStore";
 import "../../store/hierarchy";
 import { useHierarchy } from "../../store/levelStore";
@@ -7,7 +6,6 @@ import "./editor.css";
 import "./layers.css";
 import "./media.css";
 import "./inspector.css";
-import "./timeline.css";
 import { useEffect, useRef } from "react";
 import { useBackHandler } from "../../platform/useBackHandler";
 import { useEditorStore } from "../../store/editorStore";
@@ -16,19 +14,14 @@ import { useTimeStore } from "../../store/timeStore";
 import { ExpressionPanel } from "./ExpressionPanel";
 import { CurvePanel } from "./CurvePanel";
 import { InspectorPanel } from "./InspectorPanel";
-import { LayerBar } from "./LayerBar";
 import { LayerMenu } from "./LayerMenu";
-import { LayerStrip } from "./LayerStrip";
 import { NewLayerPanel } from "./NewLayerPanel";
 import { ActivePicker } from "./PickerPage";
 import { PreviewPane } from "./PreviewPane";
 import { ResizeHandle } from "./ResizeHandle";
 import { SizeDialog } from "./SizeDialog";
-import { TimelinePanel } from "./TimelinePanel";
-import "./timelineLanes.css";
-import { TimeRuler } from "./TimeRuler";
 import { Toast } from "./Toast";
-import { TransportBar } from "./TransportBar";
+import { TimelineDock } from "./timeline/TimelineDock";
 import { usePlayback } from "./usePlayback";
 import { ColorPanel, isColorKey } from "./ColorPanel";
 import type { ColorKey } from "./ColorPanel";
@@ -47,7 +40,6 @@ export function EditorScreen() {
   const setInspectorFrac = useEditorStore((s) => s.setInspectorFrac);
   const resetTime = useTimeStore((s) => s.reset);
   const pausePlayback = useTimeStore((s) => s.pause);
-  const timelineOpen = useEditorStore((s) => s.timelineOpen);
   const curveRow = useInspectorUi((s) => s.curveRow);
   const textPage = useInspectorUi((s) => s.textPage);
   usePlaybackSound();
@@ -120,11 +112,7 @@ export function EditorScreen() {
 
         <div className="editor__right">
           <PreviewPane />
-          <LayerBar />
-          <LayerStrip />
-          <div className="editor__lanes">
-            {timelineOpen ? <TimelinePanel /> : null}
-          </div>
+          <TimelineDock />
         </div>
 
         <ResizeHandle
@@ -139,15 +127,11 @@ export function EditorScreen() {
         />
       </div>
 
-      <TimeRuler />
-      <TransportBar />
-
       {newLayerPage !== null ? <NewLayerPanel page={newLayerPage} /> : null}
       {picker !== null ? <ActivePicker id={picker} /> : null}
       {sizeField !== null ? <SizeDialog field={sizeField} /> : null}
       <ValueDialog />
       <TextDialog />
-      <ParentBar />
       {manager ? <LayerManager /> : null}
       {textPage && !isColorKey(textPage.page) ? (
         <TextPageHost

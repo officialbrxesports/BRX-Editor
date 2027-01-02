@@ -1,3 +1,4 @@
+import { hasImageEffects, runEffects } from './fxRender';
 import { evaluateLayer } from './animation';
 import type { Layer } from './layers';
 import { adjustOf } from './shapes';
@@ -28,6 +29,6 @@ export function applyAdjustment(ctx: CanvasRenderingContext2D, layer: Layer, tim
     `hue-rotate(${a.adjHue}deg)`,
     a.adjBlur > 0 ? `blur(${a.adjBlur * width * 0.05}px)` : '',
   ].join(' ');
-  ctx.drawImage(copy, 0, 0);
+  ctx.drawImage(hasImageEffects(now.effects) ? runEffects(copy, now.effects ?? []) : copy, 0, 0);
   ctx.restore();
 }

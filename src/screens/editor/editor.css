@@ -358,22 +358,6 @@ button.irow:active {
   cursor: row-resize;
 }
 
-.layerbar__icon {
-  flex: none;
-  width: 1.1em;
-  height: 1.1em;
-  margin: 0 0.55em 0 0.38em;
-}
-
-.layerbar__title {
-  font-size: 0.85em;
-  white-space: nowrap;
-}
-
-.layerbar .ur {
-  color: #fff;
-}
-
 .inspector__header .ur {
   color: var(--text);
 }
@@ -383,55 +367,6 @@ button.irow:active {
   display: flex;
   height: 2.93em;
   background: var(--ed-strip);
-}
-
-.strip__list {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25em;
-  width: 1.86em;
-  padding: 0;
-  border: 0;
-  background: var(--ed-side);
-  color: #fff;
-  cursor: pointer;
-}
-
-.strip__list-icon {
-  width: 1em;
-  height: 1em;
-}
-
-.strip__list-chevron {
-  width: 0.9em;
-  height: 0.9em;
-}
-
-.strip__track {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-.strip__bracket {
-  position: absolute;
-  left: 0.1em;
-  right: 0;
-  top: 0.2em;
-  height: 0.35em;
-  border-top: 0.09em solid #fff;
-  border-left: 0.09em solid #fff;
-}
-
-.strip__items {
-  position: absolute;
-  left: 0.3em;
-  top: 0.28em;
-  display: flex;
-  gap: 0.64em;
 }
 
 .chip {
@@ -474,50 +409,6 @@ button.irow:active {
   flex: none;
 }
 
-.ruler__body {
-  position: relative;
-  height: 2.8em;
-  overflow: hidden;
-  background: #747474;
-  color: #eee;
-}
-
-.ruler__playhead {
-  position: absolute;
-  left: 0;
-  top: 0;
-  border-top: 0.36em solid #fff;
-  border-right: 0.36em solid transparent;
-}
-
-.ruler__label {
-  position: absolute;
-  top: 0.55em;
-  font-size: 0.86em;
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-
-.ruler__label--first {
-  transform: none;
-}
-
-.ruler__label--last {
-  transform: translateX(-100%);
-}
-
-.ruler__tick {
-  position: absolute;
-  bottom: 0;
-  width: 0.07em;
-  height: 0.43em;
-  background: #fff;
-}
-
-.ruler__tick--big {
-  height: 1em;
-}
-
 /* ---------- transport ---------- */
 .transport {
   flex: none;
@@ -527,66 +418,6 @@ button.irow:active {
   height: 3.2em;
   background: var(--topbar-a);
   color: var(--text);
-}
-
-.transport__left,
-.transport__right,
-.transport__center {
-  display: flex;
-  align-items: center;
-  height: 100%;
-}
-
-.transport__right {
-  justify-self: end;
-}
-
-.tbtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 3.2em;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.tbtn svg {
-  width: 1.2em;
-  height: 1.2em;
-}
-
-.tbtn:active {
-  opacity: 0.55;
-  transform: scale(0.92);
-}
-
-.tbtn--wide {
-  width: 3.72em;
-}
-
-.tbtn--play svg {
-  width: 1.3em;
-  height: 1.3em;
-}
-
-.tbtn--help {
-  width: 2.6em;
-}
-
-.tbtn--help svg {
-  width: 1.4em;
-  height: 1.4em;
-}
-
-.transport__time {
-  margin-left: 2.2em;
-  color: var(--accent);
-  font-size: 0.93em;
-  white-space: nowrap;
 }
 
 /* Static visual zoom slider (TODO E6). */

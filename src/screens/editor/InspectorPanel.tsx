@@ -1,3 +1,4 @@
+import { EffectSections } from "./EffectSections";
 import { BeatEffectsSection } from "./BeatEffectsSection";
 import { t } from "../../i18n";
 import { ExportIcon } from "../../components/icons";
@@ -42,6 +43,7 @@ export function InspectorPanel() {
             {layer.kind !== "audio" ? (
               <BeatEffectsSection layer={layer} />
             ) : null}
+            <EffectSections key={layer.id} layer={layer} />
           </>
         ) : (
           <>

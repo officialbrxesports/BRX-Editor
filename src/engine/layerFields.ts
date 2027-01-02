@@ -1,3 +1,5 @@
+import { isFxField, patchFx, readFx } from './fx';
+import type { FxField } from './fx';
 import {
   ADJUST_FIELDS,
   SHAPE_FIELDS,
@@ -44,7 +46,7 @@ export const LAYER_FIELDS = [
   'mbStay',
   'mbSamples',
 ] as const;
-export type LayerField = (typeof LAYER_FIELDS)[number];
+export type LayerField = (typeof LAYER_FIELDS)[number] | FxField;
 
 export interface Keyframe {
   /** Seconds. */
@@ -65,6 +67,7 @@ export interface Keyframe {
 export type Animation = Partial<Record<LayerField, Keyframe[]>>;
 
 export function readField(layer: Layer, field: LayerField): number {
+  if (isFxField(field)) return readFx(layer, field);
   const tf = layer.transform;
   const mb = layer.motionBlur;
   const shape = parseShapeField(field);
@@ -121,6 +124,10 @@ export function readField(layer: Layer, field: LayerField): number {
 
 /** Sets the plain (non-animated) value of one field. Linked Scale is NOT applied here. */
 export function writeRaw(layer: Layer, field: LayerField, value: number): Partial<Layer> {
+  if (isFxField(field)) {
+    const [, id, key] = field.split('.');
+    return patchFx(layer, id, { [key]: value });
+  }
   if (field === 'volume' || field === 'leftVolume' || field === 'rightVolume') {
     return { av: { ...layer.av, [field]: value } };
   }
